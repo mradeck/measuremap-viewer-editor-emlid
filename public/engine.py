@@ -1,4 +1,4 @@
-"""Horizontal DXF transformation. Same engine runs in CPython tests and Pyodide.
+"""Projected DXF conversion and local XYZ registration. Same engine runs in CPython tests and Pyodide.
 
 Entity failures are omitted atomically and listed in the inspection report.
 Export is a NEW model-space drawing, not a lossless CAD document migration.
@@ -22,13 +22,59 @@ from pyproj import Transformer, network
 from preflight import read_document, inspect_document, issue, QGIS_SYMBOL, SYSTEMS, plausible_bounds, LABELS
 
 network.set_network_enabled(False)
-VERSION = "26.20.0"
+VERSION = "26.21.1"
 LIMIT = 1_000_000
 SUPPORTED = {"POINT", "LINE", "LWPOLYLINE", "POLYLINE", "CIRCLE", "ARC", "ELLIPSE", "SPLINE", "3DFACE", "SOLID", "TRACE", "MESH", "TEXT", "MTEXT", "HATCH", "INSERT", "DIMENSION", "ARC_DIMENSION", "LARGE_RADIAL_DIMENSION", "MULTILEADER", "MLEADER"}
 
 
 CRS = {f"{a}-{b}": (f"EPSG:{u['code']}", f"EPSG:{v['code']}")
        for a,u in SYSTEMS.items() for b,v in SYSTEMS.items()}
+
+
+CRS.update({f"local-{k}": ("LOCAL", f"EPSG:{s['code']}") for k,s in SYSTEMS.items()})
+
+
+def local_transform(fit, target):
+    """Use exactly the centered similarity from the preview, in target grid metres."""
+    if not fit or fit.get("targetCRS") != f"EPSG:{SYSTEMS[target]['code']}":
+        raise ValueError("Missing control points or target CRS mismatch.")
+    pairs = [p for p in fit["pairs"] if not p["check"]]
+    mode = fit.get("mode", "plan")
+    if mode not in ("plan", "offset", "spatial"):
+        raise ValueError("Unknown registration mode.")
+    if len(pairs) < (3 if mode == "spatial" else 2):
+        raise ValueError("More independent control points required.")
+    for side in ("source", "target"):
+        if mode != "plan" and any(p.get(side+"Z") is None or not math.isfinite(p[side+"Z"]) for p in fit["pairs"]):
+            raise ValueError("Missing or invalid height.")
+        if len({(*p[side], p[side+"Z"] if mode == "spatial" else 0) for p in pairs}) != len(pairs):
+            raise ValueError("Duplicate control point.")
+    for p in fit["pairs"]:
+        x, y = p["target"]
+        if not plausible_bounds(target, (x, y, x, y)):
+            raise ValueError("Control point outside target CRS range.")
+    sx, sy = fit["sourceCenter"]
+    tx, ty = fit["targetCenter"]
+    sz = fit["sourceHeight"] if mode != "plan" else 0
+    tz = fit["targetHeight"] if mode != "plan" else 0
+    if mode == "spatial":
+        matrix = fit["matrix"]
+        rows = [Vec3(row) for row in matrix]
+        scale = rows[0].magnitude
+        if (scale < 1e-10 or any(not math.isclose(r.magnitude, scale) for r in rows)
+                or not math.isclose(rows[0].cross(rows[1]).dot(rows[2]), scale**3)):
+            raise ValueError("Invalid spatial similarity.")
+    else:
+        a, b = fit["a"], fit["b"]
+        if math.hypot(a, b) < 1e-10:
+            raise ValueError("Degenerate similarity transform.")
+        matrix = [[a,-b,0], [b,a,0], [0,0,1]]
+    if not all(math.isfinite(v) for v in (sx,sy,sz,tx,ty,tz,*sum(matrix, []))):
+        raise ValueError("Non-finite similarity transform.")
+    coefficients = " ".join(f"+s{i+1}{j+1}={matrix[i][j]}" for i in range(3) for j in range(3))
+    return Transformer.from_pipeline(
+        f"+proj=pipeline +step +proj=affine +xoff={-sx} +yoff={-sy} +zoff={-sz} "
+        f"+step +proj=affine {coefficients} +xoff={tx} +yoff={ty} +zoff={tz}")
 
 
 def nearest_aci(true_color):
@@ -97,6 +143,74 @@ def inspect_grid(filename):
     return {"from": data[88:96].decode("ascii", "replace").strip(), "to": data[104:112].decode("ascii", "replace").strip(), "subgrids": integer(40), "sha256": hashlib.sha256(data).hexdigest()}
 
 
+def preview_color(source, e):
+    """Effective display colour as #rrggbb; None = CAD foreground (ACI 7 / white)."""
+    rgb, aci = None, e.dxf.get("color", 256)
+    if e.dxf.hasattr("true_color"):
+        rgb = int2rgb(e.dxf.true_color)
+    elif aci == 256 and e.dxf.layer in source.layers:
+        layer = source.layers.get(e.dxf.layer)
+        rgb = int2rgb(layer.dxf.true_color) if layer.dxf.hasattr("true_color") else None
+        aci = abs(layer.dxf.get("color", 7))
+    if rgb is None and 1 <= aci <= 255 and aci != 7:
+        rgb = aci2rgb(aci)
+    if rgb is None or tuple(rgb) == (255, 255, 255):
+        return None
+    return "#%02x%02x%02x" % tuple(rgb)
+
+
+PREVIEW_LIMIT = 50000
+REPORT_PREVIEW_LIMIT = 1500  # Keep the MeasureMap JSON export bounded.
+
+
+def source_preview(source, inventory, grid):
+    """Read model coordinates before export. Only project plausible source objects."""
+    key = inventory["crs"]["source"]
+    geo = make_geographic(grid, f"{key}-{key}") if key and key != "local" else None
+    drawing, geographic, metadata = [], [], []
+    remaining = LIMIT
+    skipped = 0
+    for e, row in zip(source.modelspace(), inventory["entries"]):
+        if len(drawing) >= PREVIEW_LIMIT or remaining <= 0:
+            break
+        typ = e.dxftype()
+        try:
+            label = None
+            if typ == "POINT":
+                pts = [e.dxf.location]
+            elif typ in ("TEXT","MTEXT"):
+                pts = [e.dxf.insert]
+                label = e.plain_text()
+            elif typ == "LINE":
+                pts = [e.dxf.start, e.dxf.end]
+            elif typ in ("3DFACE","SOLID","TRACE"):
+                pts = list(e.wcs_vertices(close=True))
+            elif typ in ("LWPOLYLINE","POLYLINE","ARC","CIRCLE","ELLIPSE","SPLINE"):
+                pts = list(islice(path.make_path(e).flattening(.005, segments=8),remaining+1))
+            else:
+                skipped += 1
+                continue
+            if not pts or len(pts)>remaining or not all(math.isfinite(p.x+p.y) for p in pts):
+                skipped += 1
+                continue
+            remaining -= len(pts)
+            mapped = []
+            if geo and row["plausible"]:
+                mapped = [geo.transform(p.x,p.y) for p in pts]
+                if not all(math.isfinite(x+y) and abs(y)<=85 and abs(x)<=180 for x,y in mapped):
+                    mapped = []
+            metadata.append({**{k:row[k] for k in ("id","layer","handle","type")},
+                             "color":preview_color(source,e),"text":label,
+                             **({"heights":[p.z for p in pts]} if key == "local" else {})})
+            drawing.append([[p.x,p.y] for p in pts])
+            geographic.append(mapped)
+        except Exception:
+            # A malformed or unsupported entity must never block inspection.
+            skipped += 1
+    return {"preview":drawing, "geographicPreview":geographic, "previewMeta":metadata,
+            "previewLimited":len(drawing)+skipped<len(inventory["entries"]), "skipped":skipped}
+
+
 class Conversion:
     def __init__(self, source, grid, tolerance=0.005, options=None, audit=None):
         if not math.isfinite(tolerance) or not 0.001 <= tolerance <= 0.1:
@@ -109,7 +223,8 @@ class Conversion:
         if self.direction not in CRS:
             raise ValueError("Unknown transformation direction.")
         self.system = self.direction.split("-")[0]
-        self.tr = make_transform(grid, self.direction)
+        self.tr = (local_transform(self.options.get("registration"), self.direction.split("-")[1])
+                   if self.system == "local" else make_transform(grid, self.direction))
         self.geo = make_geographic(grid, self.direction)
         self.version = self.options.get("dxfVersion") or "R2018"
         if self.version not in ("R2018", "R2000"):
@@ -143,8 +258,12 @@ class Conversion:
         # Full source coordinates required. Prevent swapped axes, local drawings and the other system.
         if not plausible_bounds(self.system, (p.x,p.y,p.x,p.y)):
             raise ValueError(f"Coordinates do not look like {LABELS[self.system]}.")
-        x, y = self.tr.transform(p.x, p.y, errcheck=True)
-        if not math.isfinite(x + y):
+        if self.system == "local":
+            x, y, z = self.tr.transform(p.x, p.y, p.z, errcheck=True)
+        else:
+            x, y = self.tr.transform(p.x, p.y, errcheck=True)
+            z = p.z
+        if not math.isfinite(x + y + z):
             raise ValueError("Point outside transformation grid.")
         self.count += 1
         if self.count > LIMIT:
@@ -152,8 +271,8 @@ class Conversion:
         for b, xx, yy in [(self.input_bounds, p.x, p.y), (self.output_bounds, x, y)]:
             b[0], b[1], b[2], b[3] = min(b[0], xx), min(b[1], yy), max(b[2], xx), max(b[3], yy)
         if len(self.samples) < 5:
-            self.samples.append({"source": list(p), "target": [x, y, p.z]})
-        return Vec3(x, y, p.z)
+            self.samples.append({"source": list(p), "target": [x, y, z]})
+        return Vec3(x, y, z)
 
     def line_points(self, points):
         points = iter(points)
@@ -186,13 +305,18 @@ class Conversion:
     def local_matrix(self, anchor):
         p = Vec3(anchor)
         q = self.point(p)
+        if self.system == "local" and self.options["registration"].get("mode") == "spatial":
+            # DXF uses row vectors. Apply the same centered similarity to text and hatches.
+            m = self.options["registration"]["matrix"]
+            rotation = Matrix44(*([*col, 0] for col in zip(*m)), [0, 0, 0, 1])
+            return Matrix44.chain(Matrix44.translate(-p.x, -p.y, -p.z), rotation, Matrix44.translate(*q))
         # Symmetric numerical derivative avoids cancellation of million-metre coordinates.
         xp = self.point(p + Vec3(1, 0, 0))
         xm = self.point(p - Vec3(1, 0, 0))
         dx = (xp - xm) / 2
         scale = math.hypot(dx.x, dx.y)
         angle = math.atan2(dx.y, dx.x)
-        return Matrix44.chain(Matrix44.translate(-p.x, -p.y, -p.z), Matrix44.scale(scale, scale, 1), Matrix44.z_rotate(angle), Matrix44.translate(q.x, q.y, p.z))
+        return Matrix44.chain(Matrix44.translate(-p.x, -p.y, -p.z), Matrix44.scale(scale, scale, 1), Matrix44.z_rotate(angle), Matrix44.translate(*q))
 
     def style(self, e):
         return {key: value for key, value in e.graphic_properties().items() if key in {"layer", "color", "true_color", "linetype", "lineweight", "ltscale", "invisible", "transparency"}}
@@ -204,30 +328,15 @@ class Conversion:
         e.extension_dict = None
         return e
 
-    def preview_color(self, e):
-        """Effective display colour as #rrggbb; None = CAD foreground (ACI 7 / white)."""
-        rgb, aci = None, e.dxf.get("color", 256)
-        if e.dxf.hasattr("true_color"):
-            rgb = int2rgb(e.dxf.true_color)
-        elif aci == 256 and e.dxf.layer in self.source.layers:
-            layer = self.source.layers.get(e.dxf.layer)
-            rgb = int2rgb(layer.dxf.true_color) if layer.dxf.hasattr("true_color") else None
-            aci = abs(layer.dxf.get("color", 7))
-        if rgb is None and 1 <= aci <= 255 and aci != 7:
-            rgb = aci2rgb(aci)
-        if rgb is None or tuple(rgb) == (255, 255, 255):
-            return None
-        return "#%02x%02x%02x" % tuple(rgb)
-
-    def display(self, points):
+    def display(self, points, text=None):
         # Bounded preview: never affects exported coordinates.
-        if len(self.preview) < 1500:
+        if len(self.preview) < REPORT_PREVIEW_LIMIT:
             step = max(1, math.ceil(len(points) / 200))
             sampled = list(points[::step])
             if points and sampled[-1] != points[-1]:
                 sampled.append(points[-1])
             self.preview.append([[p.x, p.y] for p in sampled])
-            self.preview_meta.append({**self.current_meta, "color": self.current_color})
+            self.preview_meta.append({**self.current_meta, "layer": self.current_layer, "text": text, "color": self.current_color})
 
     def poly(self, points, attrs, close=False):
         pts = self.line_points(points)
@@ -269,7 +378,8 @@ class Conversion:
             e.dxf.color = nearest_aci(e.dxf.true_color)
             self.warnings["r2000Colors"] += 1
         attrs = self.style(e)
-        self.current_color = self.preview_color(e)
+        self.current_color = preview_color(self.source, e)
+        self.current_layer = e.dxf.layer
         self.converted[typ] += 1
         if typ == "INSERT":
             name = e.dxf.name
@@ -349,7 +459,7 @@ class Conversion:
                         raise ValueError("Text too large for local conformal approximation.")
             e.transform(matrix)
             self.msp.add_entity(self.clean(e))
-            self.display([e.dxf.insert])
+            self.display([e.ocs().to_wcs(e.dxf.insert) if typ == "TEXT" else e.dxf.insert], e.plain_text())
             self.warnings["text"] += 1
         elif typ == "3DFACE":
             pts = [self.point(e.dxf.get(f"vtx{i}")) for i in range(4)]
@@ -387,7 +497,7 @@ class Conversion:
             e.dxf.associative = 0
             e.seeds = []
             for pts, flags in boundaries:
-                e.paths.add_polyline_path([(p.x, p.y) for p in pts], is_closed=True, flags=flags)
+                e.paths.add_polyline_path([tuple(e.ocs().from_wcs(p))[:2] for p in pts], is_closed=True, flags=flags)
                 self.display(pts)
             self.msp.add_entity(self.clean(e))
             self.warnings["hatches"] += 1
@@ -451,7 +561,7 @@ class Conversion:
         valid_bounds = all(math.isfinite(v) for v in b)
         requires_confirmation = bool(self.omitted or self.audit["errors"] or self.audit["repairs"] or self.audit["recovered"] or self.warnings.get("nestedPoints"))
         report = {"version": VERSION, "direction": self.direction, "sourceCRS": CRS[self.direction][0], "targetCRS": CRS[self.direction][1], "axisOrder": "X=easting, Y=northing", "height": "Z unchanged; no vertical datum conversion", "toleranceMetres": self.tol, "counts": dict(Counter(e.dxftype() for e in self.source.modelspace())), "layers": [layer.dxf.name for layer in self.source.layers], "dxfVersion": self.source.dxfversion, "outputVersion": self.version, "units": self.source.units, "blockers": self.blockers, "warnings": dict(self.warnings), "evaluations": self.count, "outputEntities": len(self.msp), "samples": self.samples, "sourceBounds": self.input_bounds if valid_bounds else None, "targetBounds": self.output_bounds if valid_bounds else None, "preview": self.preview, "supported": sorted(SUPPORTED),
-                  "omitted": self.omitted, "audit": self.audit, "requiresConfirmation": requires_confirmation, "successfulSources": self.successful_sources, "failedSources": self.failed_sources, "selectedOmissions": self.selected_omissions, "previewMeta": self.preview_meta, "previewLimited": len(self.preview) >= 1500, "geographicPreview": []}
+                  "omitted": self.omitted, "audit": self.audit, "requiresConfirmation": requires_confirmation, "successfulSources": self.successful_sources, "failedSources": self.failed_sources, "selectedOmissions": self.selected_omissions, "previewMeta": self.preview_meta, "previewLimited": len(self.preview) >= REPORT_PREVIEW_LIMIT, "geographicPreview": []}
         if valid_bounds:
             corners = [self.geo.transform(x,y) for x in [b[0],b[2]] for y in [b[1],b[3]]]
             report["geographicBounds"] = [[min(p[0] for p in corners),min(p[1] for p in corners)], [max(p[0] for p in corners),max(p[1] for p in corners)]]
@@ -462,12 +572,19 @@ class Conversion:
 def process_document(source, grid, tolerance=0.005, options=None, audit=None):
     direction = (options or {}).get("direction") or "gk4-utm"
     source_key, target_key = direction.split("-")
-    shifts = [SYSTEMS[key]["shift"] for key in (source_key, target_key)]
+    shifts = [SYSTEMS[key]["shift"] if key != "local" else "" for key in (source_key, target_key)]
     metadata = inspect_grid(grid) if "grid" in shifts else None
     conversion = Conversion(source, grid, tolerance, options, audit)
     report = conversion.run()
     report["grid"] = metadata if shifts[0] != shifts[1] else None
     report["operation"] = conversion.tr.definition
+    if source_key == "local":
+        report["registration"] = options["registration"]
+        mode = options["registration"].get("mode", "plan")
+        if mode != "plan":
+            report["height"] = "Spatial XYZ similarity" if mode == "spatial" else "Mean control point height offset"
+        report["axisOrder"] = "Source local X/Y/Z, target easting/northing/height (m)"
+        report["grid"] = None  # DHDN grid used only for the basemap preview.
     output = None
     if not report["blockers"]:
         audit = conversion.output.audit()

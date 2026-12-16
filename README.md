@@ -1,4 +1,4 @@
-# MeasureMap · v26.36.1
+# MeasureMap · v26.36.2
 
 **English** | [Deutsch](README.de.md)
 
@@ -84,7 +84,7 @@ npm run build
 
 Copy the entire contents of `dist/` to a static web server. Subdirectory hosting is supported (`base: './'`). No backend or photo uploads are required. Do not open the app directly through `file://`; use `npm run preview` for local testing.
 
-The displayed version follows `Year.Push.Iteration`: two-digit year · running number of the GitHub push to `main` in that year · local iteration (shown as `v26.36.1`, npm `26.36.1`). Before each push the push counter is increased and the iteration reset to 1. Versions up to v2026.10.1.31 used the former scheme `vYear.Month.Version.Subversion`.
+The displayed version follows `Year.Push.Iteration`: two-digit year · running number of the GitHub push to `main` in that year · local iteration (shown as `v26.36.2`, npm `26.36.2`). Before each push the push counter is increased and the iteration reset to 1. Versions up to v2026.10.1.31 used the former scheme `vYear.Month.Version.Subversion`.
 
 ## Workflow
 
@@ -257,10 +257,20 @@ Neutral gray/blue color scheme replaces the previous mint/teal scheme, in light 
 
 The filename and model coordinates suggest a source. Six-digit UTM eastings default to zone 32 without a zone hint. GK and DB_REF can share the same range. Local site systems need control points. Split mixed drawings before import.
 
-The map adds geographic EPSG codes 4326, 4258 and 5681 to the 78 projected systems in [catalog.json](catalog.json). DXF export uses metres with X east and Y north. Examples include UTM32 ↔ UTM33, DHDN via BeTA2007 and seven-parameter DB_REF. Filename codes 9928–9935 select only the horizontal DB_REF component. Z is preserved. Historical transformations may differ by metres. Verify against independent control points.
+The map adds geographic EPSG codes 4326, 4258 and 5681 to the 78 projected systems in [catalog.json](catalog.json). DXF export uses metres with X east and Y north. Examples include UTM32 ↔ UTM33, DHDN via BeTA2007 and seven-parameter DB_REF. Filename codes 9928–9935 select only the horizontal DB_REF component. Regular CRS conversions preserve Z. Historical transformations may differ by metres. Verify against independent control points.
 
 Inspecting loads the CAD runtime from jsDelivr. The DXF stays local (25 MB maximum). Within-layer and cross-layer duplicate removal are selected by default. Distant groups and points can also be excluded. Clean generates a new R2018 model-space file from all layers including hidden layers. Blocks expand, curves are approximated and paper layouts are omitted. Review omissions in the JSON report. Keep source and target equal for cleanup alone. [Licences and grid provenance](public/THIRD-PARTY-NOTICES.txt).
 
 ## Viewer · 26.35.1 · 2026-12-16
 
 Map controls and per-file DXF layers are below the viewer, including in fullscreen. Switch between the geographic map and a projected DXF drawing. Select the reference CRS when visible drawings use different systems. The optional grid follows zoom and labels X at the top and Y on the right. 3DFACE boundaries are displayed. Layer visibility affects only the preview.
+
+## Local DXF control points
+
+A single drawing with `lok_KS` in its filename opens registration automatically unless it includes an EPSG code. Alternatively choose “Georeference with control points” under map layers. Select the target CRS and pair a point on the left drawing with its map location on the right. Use surveyed targets for precision.
+
+- **2D** preserves Z and requires two widely spaced pairs.
+- **2D + height offset** shifts all elevations by the mean target minus source height.
+- **3D-Helmert** requires at least three non-collinear XYZ pairs. Rotation and scale affect all axes.
+
+Snapping reads DXF elevations. Enter target heights in metres using a consistent reference. Map clicks provide XY only. Height modes transform zero elevations too. Check points stay outside the fit and RMS. “Apply to map” updates the view. To keep the result, inspect and clean under “Clean · DXF-Export”, then download the DXF and JSON report. The original stays unchanged.

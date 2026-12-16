@@ -1,4 +1,4 @@
-# MeasureMap · v26.36.1
+# MeasureMap · v26.36.2
 
 [English](README.md) | **Deutsch**
 
@@ -84,7 +84,7 @@ npm run build
 
 Den gesamten Inhalt von `dist/` auf einen statischen Webserver kopieren. Unterverzeichnisse sind unterstützt (`base: './'`). Kein Backend und keine Foto-Uploads nötig. Nicht direkt über `file://` öffnen; zum lokalen Prüfen `npm run preview` verwenden.
 
-Die sichtbare Version folgt `Jahr.Push.Iteration`: zweistellige Jahreszahl · laufende Nummer des GitHub-Pushes auf `main` im Jahr · lokale Iteration (Anzeige `v26.36.1`, npm `26.36.1`). Vor jedem Push wird der Push-Zähler erhöht und die Iteration auf 1 gesetzt. Versionen bis v2026.10.1.31 folgten dem früheren Schema `vJahr.Monat.Version.Subversion`.
+Die sichtbare Version folgt `Jahr.Push.Iteration`: zweistellige Jahreszahl · laufende Nummer des GitHub-Pushes auf `main` im Jahr · lokale Iteration (Anzeige `v26.36.2`, npm `26.36.2`). Vor jedem Push wird der Push-Zähler erhöht und die Iteration auf 1 gesetzt. Versionen bis v2026.10.1.31 folgten dem früheren Schema `vJahr.Monat.Version.Subversion`.
 
 ## Arbeitsablauf
 
@@ -186,10 +186,20 @@ Neutrales Grau/Blau-Farbschema statt des bisherigen Mint-/Petrol-Schemas, hell u
 
 Dateiname und Modellkoordinaten liefern einen Vorschlag. Ohne Zonenhinweis wird bei sechsstelligen UTM-Ostwerten Zone 32 angenommen. GK und DB_REF können gleich aussehen. Lokale Baustellensysteme brauchen Passpunkte. Bei gemischten Systemen die Zeichnung vorab aufteilen.
 
-Für die Kartenansicht sind zusätzlich zu den 78 projizierten Systemen aus [catalog.json](catalog.json) die geografischen EPSG-Codes 4326, 4258 und 5681 verfügbar. Der DXF-Export verwendet Meter, X als Ostwert und Y als Nordwert. Beispiele sind UTM32 ↔ UTM33, DHDN mit BeTA2007 und DB_REF mit sieben Parametern. EPSG 9928–9935 im Dateinamen wählen nur den horizontalen DB_REF-Anteil. Z bleibt unverändert. Historische Transformationen können um Meter abweichen. Lage an unabhängigen Punkten prüfen.
+Für die Kartenansicht sind zusätzlich zu den 78 projizierten Systemen aus [catalog.json](catalog.json) die geografischen EPSG-Codes 4326, 4258 und 5681 verfügbar. Der DXF-Export verwendet Meter, X als Ostwert und Y als Nordwert. Beispiele sind UTM32 ↔ UTM33, DHDN mit BeTA2007 und DB_REF mit sieben Parametern. EPSG 9928–9935 im Dateinamen wählen nur den horizontalen DB_REF-Anteil. Bei regulären CRS-Wechseln bleibt Z unverändert. Historische Transformationen können um Meter abweichen. Lage an unabhängigen Punkten prüfen.
 
 „Datei prüfen“ lädt die CAD-Laufzeit von jsDelivr. Die DXF bleibt lokal (maximal 25 MB). Duplikate im gleichen Layer und über Layer hinweg sind zur Entfernung vorausgewählt. Entfernte Gruppen und Punkte lassen sich zusätzlich ausschließen. „Bereinigen“ erzeugt eine neue R2018-Modellraumdatei aus allen Layern, auch ausgeblendeten. Blöcke werden zerlegt, Kurven angenähert, Papierlayouts entfallen. Auslassungen im JSON-Bericht prüfen. Für reine Bereinigung die Quelle als Ziel belassen. [Lizenz und Gitterquelle](public/THIRD-PARTY-NOTICES.txt).
 
 ## Viewer · 26.35.1 · 2026-12-16
 
 Kartenschalter und aufklappbare DXF-Layer stehen unter dem Viewer, auch im Vollbild. „Plan“ zeigt die DXF im gewählten Bezugssystem. Bei mehreren sichtbaren Systemen lässt sich das Raster-CRS auswählen. Das zuschaltbare Raster zeigt X oben und Y rechts. Der Abstand folgt dem Zoom. 3DFACE-Umrisse werden dargestellt. Ausgeblendete Layer bleiben im Export enthalten.
+
+## Lokale DXF über Passpunkte georeferenzieren
+
+Bei einer einzelnen Datei mit `lok_KS` im Namen öffnet sich die Zuordnung automatisch, sofern kein EPSG-Code angegeben ist. Alternativ unter Kartenebenen „Über Passpunkte georeferenzieren“ wählen. Das Zielsystem festlegen und links im Plan sowie rechts auf der Karte denselben Punkt wählen. Für präzise Ergebnisse vermessene Zielkoordinaten verwenden.
+
+- **2D** erhält Z und benötigt zwei weit auseinanderliegende Paare.
+- **2D + Höhenversatz** verschiebt alle Höhen um den Mittelwert aus Zielhöhe minus Quellhöhe.
+- **3D-Helmert** benötigt mindestens drei nicht kollineare XYZ-Paare. Drehung und Maßstab wirken auf alle Achsen.
+
+Der Punktfang liest vorhandene DXF-Höhen. Zielhöhen in Metern mit einheitlichem Höhenbezug eingeben. Kartenklicks liefern nur die Lage. Auch Z = 0 wird in den Höhenmodi transformiert. Unabhängige Kontrollpunkte zählen nicht zum RMS. „Auf Karte übernehmen“ aktualisiert die Ansicht. Für eine dauerhafte Kopie unter „Clean · DXF-Export“ prüfen und bereinigen, dann DXF und JSON-Bericht herunterladen. Das Original bleibt unverändert.

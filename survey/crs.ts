@@ -81,6 +81,7 @@ export function filenameCrs(name: string) {
   if (Number(epsg) >= 9928 && Number(epsg) <= 9935)
     epsg = String(5682 + ((Number(epsg) - 9928) % 4));
   if (epsg) return 'EPSG:' + epsg;
+  if (/(?:^|[_ -])(?:lok[_ -]?ks|lokal|local)(?:[_. -]|$)/i.test(name)) return 'LOCAL';
   const zone = name.match(/utm[ _-]?(3[123])(?!\d)/i)?.[1];
   if (zone) return 'EPSG:258' + zone;
   const gk = name.match(/gk[ _-]?([2-5])(?!\d)/i)?.[1];
@@ -95,12 +96,14 @@ export function filenameCrs(name: string) {
 export function inferDrawingCrs(text: string, name: string) {
   const lines = text.split(/\r?\n/),
     votes = new Map<string, number>();
-  let model = false,
+  let hasModelPoint = false,
+    model = false,
     paper = false,
     x = NaN,
     y = NaN;
   function vote() {
     if (!model || paper || !Number.isFinite(x + y)) return;
+    hasModelPoint = true;
     let id = '';
     if (y >= 5000000 && y <= 6250000) {
       const prefix = Math.floor(x / 1e6);
@@ -128,11 +131,14 @@ export function inferDrawingCrs(text: string, name: string) {
   }
   const hint = filenameCrs(name),
     best = [...votes].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (hint === 'LOCAL') return hint;
   if (hint && !CRS_OPTIONS.includes(hint))
     throw new Error('Unbekanntes CRS / Unknown CRS ' + hint);
   if (best === 'utm') return hint || 'EPSG:25832';
   if (best && best !== 'utm' && hint?.startsWith('EPSG:2583')) return best;
   if (hint || best) return hint || best!;
+  // Keep unknown model coordinates off the map until the user supplies a CRS or control points.
+  if (hasModelPoint) return 'LOCAL';
   throw new Error(
     'Quell-CRS vor dem Import wählen / Select source CRS before import',
   );

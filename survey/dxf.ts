@@ -1,11 +1,12 @@
+import type {Fit} from './controlPoints';
 import {translate as t} from '../ui/translations';
 import DxfParser from 'dxf-parser';
 import {projectToLatLon} from './model';
 export interface DrawingFeature {color:string;layer:string; kind:'line'|'point'|'text'; coords:[number,number][]; text?:string}
 export interface Drawing {name:string; features:DrawingFeature[]; unsupported:string[]; crs:string}
-export interface DrawingDocument extends Drawing {id:string;source:string;original?:File;suggested?:boolean;visible:boolean;hiddenLayers:string[]}
+export interface DrawingDocument extends Drawing {id:string;source:string;original?:File;registration?:Fit;registrationRevision?:number;suggested?:boolean;visible:boolean;hiddenLayers:string[]}
 export function visibleDrawing(documents:DrawingDocument[]):Drawing|null {
-  if(!documents.length)return null;
+  if(!documents.some(d=>d.crs!=='LOCAL'))return null;
   return {name:'DXF',crs:'',unsupported:[...new Set(documents.flatMap(d=>d.unsupported))],features:documents.filter(d=>d.visible).flatMap(d=>d.features.filter(f=>!d.hiddenLayers.includes(f.layer)))};
 }
 /** The parser does not retain layer TrueColor tags; retain their precedence here. */
@@ -17,6 +18,7 @@ function trueColors(text:string){
   flush();return {layers,entities};
 }
 export function parseDrawing(text:string,name:string,crs:string):Drawing {
+  if(crs==='LOCAL')return {name,crs,features:[],unsupported:[]};
   const drawing=new DxfParser().parseSync(text);
   if(!drawing) throw new Error(t("DXF konnte nicht gelesen werden."));
   const trueColor=trueColors(text),layerTable=drawing.tables?.layer?.layers||{};

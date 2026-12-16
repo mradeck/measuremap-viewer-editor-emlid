@@ -32,7 +32,11 @@ test('DXF source, filename suffix, UTM zone and GK prefix', () => {
   assert.equal(inferDrawingCrs(sample(410000), 'UTM33.dxf'), 'EPSG:25833');
   assert.equal(inferDrawingCrs(sample(4468000), 'DB_REF_GK4.dxf'), 'EPSG:5684');
   assert.equal(inferDrawingCrs(sample(4468000), 'EPSG9934.dxf'), 'EPSG:5684');
-  assert.throws(() => inferDrawingCrs(sample(50), 'local.dxf'));
+  assert.equal(inferDrawingCrs(sample(50), 'local.dxf'), 'LOCAL');
+  assert.equal(inferDrawingCrs(sample(4468000), 'Teich_lok_KS_25.dxf'), 'LOCAL');
+  assert.equal(inferDrawingCrs(sample(410000), 'Teich_lok_KS_clean_LOCAL_to_EPSG25833.dxf'), 'EPSG:25833');
+  assert.equal(inferDrawingCrs(sample(50), 'unknown.dxf'), 'LOCAL');
+  assert.throws(() => inferDrawingCrs('', 'unknown.dxf'));
 });
 test('BeTA2007 and DB_REF yield distinct horizontal coordinates', () => {
   installGrid(readFileSync('public/grids/BETA2007.gsb').buffer as ArrayBuffer);

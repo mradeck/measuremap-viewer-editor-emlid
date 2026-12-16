@@ -24,6 +24,7 @@ import Footer from '../ui/Footer';
 import DjiPanel from '../dji/DjiPanel';
 import {readMission,editWaypoint,editAreaVertex,changeAreaTopology,type Mission} from '../dji/mission';
 
+const RegistrationDialog=React.lazy(()=>import('./RegistrationDialog'));
 const methodLabel={csv:t("CSV-Dateiname"),name:t("Emlid-Punktname"),manual:t("Manuelle Zuordnung"),ambiguous:t("Mehrdeutige Zuordnung"),none:t("Keine CSV-Zuordnung"),shifted:t("Emlid: vorherige CSV-Zeile"),'offset-missing':t("Kein vorheriger Messpunkt")};
 function save(blob:Blob,name:string){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
@@ -44,11 +45,18 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
   useEffect(()=>setDockPreview(null),[selected]);
   const [ortho,setOrtho]=useState<Ortho|null>(null),[showOrtho,setShowOrtho]=useState(true),[orthoOpacity,setOrthoOpacity]=useState(1);
   const [drawings,setDrawings]=useState<DrawingDocument[]>([]),[crs,setCrs]=useState('auto');
+  const [registerId,setRegisterId]=useState('');
+  const registering=drawings.find(d=>d.id===registerId);
+  function applyRegistration(doc:DrawingDocument){
+    setDrawings(old=>old.map(d=>d.id===doc.id?doc:d));
+    setPreferredCrs(doc.crs);setShowDxf(true);setPlan(false);setFit(n=>n+1);setRegisterId('');
+  }
+  const localLabel=language==='de'?'Lokal · Passpunkte':'Local · control points';
   const drawing=useMemo(()=>visibleDrawing(drawings),[drawings]);
   const [showDxf,setShowDxf]=useState(true),[labels,setLabels]=useState(false),[showPoints,setShowPoints]=useState(true);
   const [plan,setPlan]=useState(false),[grid,setGrid]=useState(true),[osm,setOsm]=useState(true),[baseOpacity,setBaseOpacity]=useState(1);
   const [preferredCrs,setPreferredCrs]=useState('');
-  const activeDocs=drawings.filter(d=>d.visible);
+  const activeDocs=drawings.filter(d=>d.visible&&d.crs!=="LOCAL");
   const gridOptions=[...new Set(activeDocs.map(d=>d.crs))];
   const gridCrs=gridOptions.includes(preferredCrs)?preferredCrs:gridOptions[0]||points.find(p=>CRS_OPTIONS.includes(p.crs))?.crs||'EPSG:4326';
   const inPlan=plan&&!!drawing&&!!activeDocs.length;
@@ -117,6 +125,7 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
       for(const file of dxfs){try{const source=await file.text();const id=crs==='auto'?inferDrawingCrs(source,file.name):crs;await prepareCrs(id);
         importedDrawings.push({...parseDrawing(source,file.name,id),original:file,suggested:crs==='auto',source,id:crypto.randomUUID(),visible:true,hiddenLayers:[]});}catch(e){errors.push(`${file.name}: ${e instanceof Error?e.message:String(e)}`);}}
       if(importedDrawings.length)setDrawings(old=>[...old,...importedDrawings]);
+      if(importedDrawings.length===1&&importedDrawings[0].crs==='LOCAL')setRegisterId(importedDrawings[0].id);
       const orthos=expanded.filter(f=>/\.tiff?$/i.test(f.name));
       if(orthos.length>1)throw new Error(t('Bitte nur ein Orthofoto pro Import auswählen.'));
       if(orthos[0]){setBusy(t('Orthofoto einlesen …'));const result=await readOrtho(orthos[0]);setOrtho(result);setShowOrtho(true);}
@@ -136,7 +145,9 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
   function updatePhoto(change:Partial<Photo>) {if(current)setPhotos(old=>old.map(p=>p.id===current.id?{...p,...change}:p));}
   function onPlace(p:Position){updatePhoto({override:p,pointId:null});setPlacing(false);setNotice(t("Manuelle Kartenposition gesetzt. RTK-Qualität wird dafür nicht übernommen."));}
   function manualSave(){const lat=number(manualLat),lon=number(manualLon),altitude=number(manualAlt);if(lat===null||lon===null||!validPosition({lat,lon,altitude})||manualAlt.trim()&&altitude===null){setError(t("Bitte gültige Koordinaten eingeben."));return;}setError('');updatePhoto({override:{lat,lon,altitude},pointId:null});}
-  async function changeDrawingCrs(id:string,value:string){try{const doc=drawings.find(d=>d.id===id);if(!doc)return;await prepareCrs(value);const parsed=parseDrawing(doc.source,doc.name,value);setDrawings(old=>old.map(d=>d.id===id?{...d,...parsed,suggested:false}:d));setFit(n=>n+1);setError('');}catch(e){setError(String(e));}}
+  async function changeDrawingCrs(id:string,value:string){try{const doc=drawings.find(d=>d.id===id);if(!doc)return;
+    if(doc.registration&&!window.confirm(language==='de'?'Passpunkte entfernen und das Quellsystem neu zuweisen?':'Remove control points and reassign source CRS?'))return;
+    await prepareCrs(value);const parsed=parseDrawing(doc.source,doc.name,value);setDrawings(old=>old.map(d=>d.id===id?{...d,...parsed,registration:undefined,suggested:false}:d));setFit(n=>n+1);setError('');}catch(e){setError(String(e));}}
 
   async function exportZip(onlyCurrent=false) {
     setError('');setBusy(t("Export vorbereiten …"));
@@ -175,7 +186,8 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
       if(failed.length)setError(t('{count} Fotos konnten nicht exportiert werden:',{count:failed.length})+'\n'+failed.join('\n'));
     }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy('');}
   }
-  return <div className="survey-shell" onDragOver={e=>{e.preventDefault();}} onDrop={e=>{e.preventDefault();if(!busy)void importFiles(Array.from(e.dataTransfer.files));}}>
+  return <div className="survey-shell" onDragOver={e=>{e.preventDefault();}} onDrop={e=>{e.preventDefault();if(!busy&&!registering)void importFiles(Array.from(e.dataTransfer.files));}}>
+    {registering&&<React.Suspense fallback={<p role="status">{localLabel} …</p>}><RegistrationDialog doc={registering} de={language==='de'} osm={osm} close={()=>setRegisterId('')} apply={applyRegistration}/></React.Suspense>}
     <AppHeader onHelp={()=>setHelp(true)} action={<button type="button" className="app-button app-button-quiet app-action-button" onClick={openInspector}>{t("Metadaten-Inspektor")}<ChevronRight size={14}/></button>}/>
     <div className="survey-titlebar"><div><div className="eyebrow">{t("VERMESSUNG & FOTODOKUMENTATION")}</div><h1>{t("Fotos. Präzise verortet.")}</h1><p>{t("Messpunkte zuordnen, auf der Karte prüfen und Positionsdaten ins Originalformat schreiben.")}</p></div><button className="primary-button" disabled={!!busy||!exportable.length} onClick={()=>void exportZip()}><Download size={17}/> {t("Fotos exportieren ")}<span>{exportable.length}</span></button></div>
     <main className="workspace-grid">
@@ -191,11 +203,13 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
         <div className="source-row"><Layers size={18}/><div><strong>{drawings.length?t("{count} DXF-Dateien",{count:drawings.length}):t("DXF-Zeichnung")}</strong><small>{drawing?t('{count} Elemente · {layers} Layer',{count:drawing.features.length,layers:layerNames.length}):t("Optionaler Vermessungsplan")}</small></div><span className={`source-dot ${drawing?'loaded':''}`}/></div>
         <div className="source-row"><ImageIcon size={18}/><div><strong>{ortho?.name||t("Orthofoto · GeoTIFF")}</strong><small>{ortho?`${ortho.width} × ${ortho.height} · ${ortho.crs}`:t("Georeferenziertes TIFF hinzufügen")}</small></div><span className={`source-dot ${ortho?'loaded':''}`}/></div>
         <div className="divider"/><div className="panel-title"><span>{t("Kartenebenen")}</span><span className="step">02</span></div>
-        <label className="field-label">{t("DXF-CRS für neue Dateien")}<select aria-label={t("DXF-CRS für neue Dateien")} value={crs} onChange={e=>setCrs(e.target.value)}><option value="auto">{language==="de"?"Automatisch erkennen":"Detect automatically"}</option>{CRS_OPTIONS.map(c=><option value={c} key={c}>{crsLabel(c)}</option>)}</select></label>
-        {!!drawings.length&&<><div className="dxf-documents">{drawings.map(doc=><section key={doc.id} className="dxf-document"><div className="dxf-document-heading"><label><input type="checkbox" aria-label={t('DXF anzeigen: {name}',{name:doc.name})} checked={doc.visible} onChange={e=>setDrawings(old=>old.map(d=>d.id===doc.id?{...d,visible:e.target.checked}:d))}/><strong title={doc.name}>{doc.name}</strong></label><button className="quiet-button" aria-label={t('DXF entfernen: {name}',{name:doc.name})} title={t('DXF entfernen: {name}',{name:doc.name})} onClick={()=>setDrawings(old=>old.filter(d=>d.id!==doc.id))}><X size={14}/></button></div><select aria-label={t('DXF-Koordinatensystem: {name}',{name:doc.name})} value={doc.crs} onChange={e=>changeDrawingCrs(doc.id,e.target.value)}>{CRS_OPTIONS.map(c=><option value={c} key={c}>{crsLabel(c)}</option>)}</select>
-        {doc.suggested&&<small>{language==='de'?'Vorschlag prüfen · UTM-Zone und DB_REF sind aus Zahlen allein nicht eindeutig. Lokale Systeme brauchen Passpunkte.':'Check suggestion · coordinates alone cannot identify UTM zone or DB_REF. Local systems need control points.'}</small>}
-        <CadExport key={doc.crs} doc={doc} de={language==='de'} save={save}/>
-        <small>{t('{count} Elemente',{count:doc.features.length})}</small>{doc.unsupported.length>0&&<small>{t("Nicht dargestellt: ")}{doc.unsupported.join(', ')}</small>}</section>)}</div></>}
+        <label className="field-label">{t("DXF-CRS für neue Dateien")}<select aria-label={t("DXF-CRS für neue Dateien")} value={crs} onChange={e=>setCrs(e.target.value)}><option value="auto">{language==="de"?"Automatisch erkennen":"Detect automatically"}</option><option value="LOCAL">{localLabel}</option>{CRS_OPTIONS.map(c=><option value={c} key={c}>{crsLabel(c)}</option>)}</select></label>
+        {!!drawings.length&&<><div className="dxf-documents">{drawings.map(doc=><section key={doc.id} className="dxf-document"><div className="dxf-document-heading"><label><input type="checkbox" aria-label={t('DXF anzeigen: {name}',{name:doc.name})} checked={doc.visible} onChange={e=>setDrawings(old=>old.map(d=>d.id===doc.id?{...d,visible:e.target.checked}:d))}/><strong title={doc.name}>{doc.name}</strong></label><button className="quiet-button" aria-label={t('DXF entfernen: {name}',{name:doc.name})} title={t('DXF entfernen: {name}',{name:doc.name})} onClick={()=>setDrawings(old=>old.filter(d=>d.id!==doc.id))}><X size={14}/></button></div><select aria-label={t('DXF-Koordinatensystem: {name}',{name:doc.name})} value={doc.registration?"LOCAL":doc.crs} onChange={e=>changeDrawingCrs(doc.id,e.target.value)}><option value="LOCAL">{localLabel}</option>{CRS_OPTIONS.map(c=><option value={c} key={c}>{crsLabel(c)}</option>)}</select>
+        <button className="secondary-button register-dxf" onClick={()=>setRegisterId(doc.id)}>{doc.registration?(language==='de'?'Passpunkte bearbeiten':'Edit control points'):(language==='de'?'Über Passpunkte georeferenzieren':'Georeference with control points')}</button>
+        {doc.registration&&<small>{doc.registration.mode==='spatial'?'3D-Helmert':doc.registration.mode==='offset'?(language==='de'?'2D + Höhenversatz':'2D + height offset'):'2D'} → {doc.crs}<br/>RMS XY {doc.registration.rms.toFixed(3)} m{doc.registration.heightRms!=null&&<> · RMS Z {doc.registration.heightRms.toFixed(3)} m</>}</small>}
+        {doc.crs==='LOCAL'?<small>{language==='de'?'Erst nach der Zuordnung auf der Karte sichtbar.':'Match control points to display on the map.'}</small>:doc.suggested&&<small>{language==='de'?'Vorschlag prüfen · UTM-Zone und DB_REF sind aus Zahlen allein nicht eindeutig. Lokale Systeme brauchen Passpunkte.':'Check suggestion · coordinates alone cannot identify UTM zone or DB_REF. Local systems need control points.'}</small>}
+        <CadExport key={doc.crs+"-"+doc.registrationRevision} doc={doc} de={language==='de'} save={save}/>
+        {doc.crs!=='LOCAL'&&<small>{t('{count} Elemente',{count:doc.features.length})}</small>}{doc.unsupported.length>0&&<small>{t("Nicht dargestellt: ")}{doc.unsupported.join(', ')}</small>}</section>)}</div></>}
 
 
         <div className="privacy-note"><LocateFixed size={16}/><p>{t("Fotos und Messdaten bleiben auf diesem Gerät. Die Karte lädt OSM- und optionale ALKIS-Kacheln.")}</p></div>

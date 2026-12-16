@@ -48,7 +48,8 @@ export function CadExport({
   useEffect(() => () => worker.current?.terminate(), []);
   const tr = (a: string, b: string) => (de ? a : b);
   if (!source || !doc.original) return null;
-  const direction = source.key + '-' + systemFor(target)!.key;
+  const direction =
+    (doc.registration ? 'local' : source.key) + '-' + systemFor(target)!.key;
   function reset() {
     worker.current?.terminate();
     worker.current = null;
@@ -102,7 +103,7 @@ export function CadExport({
   function process() {
     // The target may have changed since the worker was created for inspection.
     const stem = doc.name.replace(/\.dxf$/i, '');
-    exportBase.current = `${stem}_clean_${doc.crs.replace(':', '')}_to_${target.replace(':', '')}`;
+    exportBase.current = `${stem}_clean_${doc.registration ? 'LOCAL' : doc.crs.replace(':', '')}_to_${target.replace(':', '')}`;
     setBusy(true);
     setError('');
     setReport(undefined);
@@ -111,6 +112,10 @@ export function CadExport({
       tolerance: 0.005,
       selection: {
         direction,
+        registration: doc.registration && {
+          ...doc.registration,
+          targetCRS: target,
+        },
         selectedIds,
         excludePoints: options.points,
         symbolsAsPoints: options.symbols,
@@ -142,6 +147,7 @@ export function CadExport({
         <label>
           {tr('Zielsystem', 'Target CRS')}
           <select
+            disabled={!!doc.registration}
             title={crsLabel(target)}
             value={target}
             onChange={(e) => {
@@ -157,10 +163,15 @@ export function CadExport({
           </select>
         </label>
         <small>
-          {tr(
-            'Neue Modellraum-DXF · alle Layer · Z unverändert. Blöcke werden aufgelöst. CAD-Laufzeit wird von jsDelivr geladen.',
-            'New model-space DXF · all layers · Z unchanged. Blocks are expanded. CAD runtime loads from jsDelivr.',
-          )}
+          {doc.registration
+            ? tr(
+                'Alle Layer mit Passpunkten exportieren. Ziel und Höhenmodus unter „Passpunkte bearbeiten“ ändern.',
+                'Export all layers using control points. Edit control points to change the target or height mode.',
+              )
+            : tr(
+                'Neue Modellraum-DXF · alle Layer · Z unverändert. Blöcke werden aufgelöst. CAD-Laufzeit wird von jsDelivr geladen.',
+                'New model-space DXF · all layers · Z unchanged. Blocks are expanded. CAD runtime loads from jsDelivr.',
+              )}
         </small>
         {!inventory ? (
           <button onClick={inspect}>

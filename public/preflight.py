@@ -53,6 +53,8 @@ DIRECTIONS = {k: k + ("-gk4" if k == "utm" else "-utm") for k in SYSTEMS}
 
 
 def plausible_bounds(key, b):
+    if key == "local":
+        return all(math.isfinite(v) for v in b)
     if key in ("4839", "5243", "3068", "3034", "3035", "3857", "5596"):
         limits = {"3068": (-50000, -50000, 120000, 100000),
                   "3034": (3000000, 2000000, 5000000, 3500000),
@@ -76,7 +78,7 @@ def detect_system(entries, direction="auto"):
     known = {k: counts[k] for k in AUTO if counts[k] or k in ("utm","gk4")}
     if direction != "auto":
         source, target = direction.split("-")
-        if source not in SYSTEMS or target not in SYSTEMS:
+        if (source != "local" and source not in SYSTEMS) or target not in SYSTEMS:
             raise ValueError("Unknown CRS")
         mode = "manual"
     else:

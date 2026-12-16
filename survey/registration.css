@@ -1,0 +1,297 @@
+.reg-dialog {
+  --border: var(--s-border);
+  --panel: var(--s-panel);
+  --muted: var(--s-muted);
+  --bg: var(--s-inset);
+  --ink: var(--s-text);
+  --soft: var(--s-card);
+  --preview: var(--s-bg);
+  --err: var(--s-err);
+  margin: auto;
+  width: min(1240px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 0 16px 16px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overscroll-behavior: contain;
+}
+.reg-dialog::backdrop {
+  background: rgba(10, 18, 30, 0.6);
+}
+.reg-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 0;
+}
+.reg-bar strong {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 120px;
+}
+.reg-bar label {
+  max-width: 100%;
+  min-width: 0;
+}
+.reg-dialog .secondary,
+.reg-dialog .primary,
+.reg-dialog .text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 6px;
+  color: var(--ink);
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  background: var(--soft);
+}
+.reg-dialog .primary {
+  color: var(--s-on-accent);
+  background: var(--s-accent-fill);
+}
+.reg-dialog .text-button {
+  background: transparent;
+  border: none;
+  color: var(--s-mint);
+  padding: 4px;
+}
+.reg-dialog .table-scroll {
+  overflow: auto;
+}
+.reg-dialog table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.reg-dialog td,
+.reg-dialog th {
+  text-align: left;
+  padding: 7px;
+  border-bottom: 1px solid var(--border);
+}
+.reg-dialog input {
+  accent-color: var(--s-mint);
+}
+.reg-dialog .registration {
+  margin: 0;
+  padding: 14px 0;
+  border: none;
+}
+.reg-dialog .registration.reg-full,
+.reg-dialog .registration:fullscreen {
+  background: var(--panel);
+  overflow: auto;
+  padding: 16px;
+}
+.reg-dialog h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .reg-dialog {
+    padding: 0 10px 10px;
+  }
+  .reg-bar {
+    position: static;
+    gap: 8px;
+  }
+  .reg-bar strong,
+  .reg-bar label {
+    width: 100%;
+    flex: auto;
+  }
+}
+.registration {
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  font-size: 12px;
+  min-width: 0;
+}
+.registration header,
+.reg-tools,
+.reg-jump,
+.reg-tools label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.registration header {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.registration h3,
+.registration p {
+  margin: 0 0 8px;
+}
+.registration p,
+.registration small {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.registration fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.registration .secondary,
+.registration .primary {
+  padding: 6px 10px;
+  min-height: 32px;
+}
+.reg-tools,
+.reg-jump {
+  margin: 12px 0;
+  gap: 10px 15px;
+}
+.reg-tools label {
+  gap: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  margin: 0;
+}
+.registration input:not([type='checkbox']) {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  padding: 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  min-width: 0;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.reg-jump input {
+  flex: 1;
+  max-width: 260px;
+}
+.reg-panes,
+.reg-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.reg-fields {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.reg-fields label {
+  margin: 0;
+  font-size: 12px;
+}
+.reg-pane {
+  height: clamp(320px, 44vh, 540px);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  isolation: isolate;
+  cursor: crosshair;
+  background: var(--preview);
+}
+.reg-pin {
+  border: 2px solid white;
+  border-radius: 100%;
+  background: #1163dc;
+  box-shadow: 0 0 0 1px #123764;
+}
+.reg-pin.fp {
+  background: #087766;
+}
+.reg-pin.draft {
+  background: #d25405;
+}
+.reg-pin.check {
+  background: #8339b9;
+}
+.reg-pin span {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: inherit;
+  color: white;
+  border: 1px solid white;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font: bold 11px/1.5 var(--font-ui);
+  white-space: nowrap;
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reg-status {
+  padding: 12px;
+  background: var(--soft);
+  border-radius: 8px;
+  margin: 10px 0;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.reg-status p {
+  margin: 4px 0 0;
+}
+.registration [role='alert'] {
+  color: var(--err);
+}
+.registration td {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.registration.reg-full {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  z-index: 6000;
+  margin: 0;
+  border-radius: 0;
+  padding: 20px;
+}
+.reg-full .reg-pane {
+  height: 55vh;
+}
+@media (max-width: 850px) {
+  .reg-panes {
+    grid-template-columns: 1fr;
+  }
+  .reg-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .registration {
+    padding: 10px;
+  }
+  .reg-pane {
+    height: 300px;
+  }
+}
+.reg-fields.xyz {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.reg-tools select {
+  max-width: 100%;
+  padding: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 6px;
+}
+@media (max-width: 980px) {
+  .reg-fields.xyz {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
