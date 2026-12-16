@@ -1,4 +1,4 @@
-# MeasureMap · v26.36.5
+# MeasureMap · v26.37.1
 
 **English** | [Deutsch](README.de.md)
 
@@ -84,7 +84,7 @@ npm run build
 
 Copy the entire contents of `dist/` to a static web server. Subdirectory hosting is supported (`base: './'`). No backend or photo uploads are required. Do not open the app directly through `file://`; use `npm run preview` for local testing.
 
-The displayed version follows `Year.Push.Iteration`: two-digit year · running number of the GitHub push to `main` in that year · local iteration (shown as `v26.36.5`, npm `26.36.5`). Before each push the push counter is increased and the iteration reset to 1. Versions up to v2026.10.1.31 used the former scheme `vYear.Month.Version.Subversion`.
+The displayed version follows `Year.Push.Iteration`: two-digit year · running number of the GitHub push to `main` in that year · local iteration (shown as `v26.37.1`, npm `26.37.1`). Before each push the push counter is increased and the iteration reset to 1. Versions up to v2026.10.1.31 used the former scheme `vYear.Month.Version.Subversion`.
 
 ## Workflow
 
