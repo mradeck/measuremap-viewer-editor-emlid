@@ -1,3 +1,5 @@
+import {coordinateGrid} from './coordinateGrid';
+import {renderCad} from './CadPlan';
 import {translate as t} from '../ui/translations';
 import {useEffect,useRef,useState} from 'react';
 import L from 'leaflet';
@@ -13,7 +15,7 @@ import {areaVertices,type Mission} from '../dji/mission';
 export const MAX_MAP_ZOOM=26;
 export const ALKIS_URL='https://geoservices.bayern.de/od/wms/alkis/v1/parzellarkarte';
 export const ALKIS_STYLES={farbe:'by_alkis_parzellarkarte_farbe',grau:'by_alkis_parzellarkarte_grau',gelb:'by_alkis_parzellarkarte_umr_gelb',schwarz:'by_alkis_parzellarkarte_umr_schwarz'};
-interface Props {editArea:boolean;onEditArea:(ring:number,index:number,op:'move'|'insert'|'delete',p?:{lat:number;lon:number})=>boolean;mission:Mission|null;selectedWaypoint:number;editDji:boolean;onSelectWaypoint:(i:number)=>void;onMoveWaypoint:(i:number,p:{lat:number;lon:number})=>void;ortho:Ortho|null;showOrtho:boolean;orthoOpacity:number;previousPoint:boolean;photos:Photo[];points:SurveyPoint[];selected:string|null;onSelect:(id:string)=>void;onPreview:(id:string|null)=>void;onOpen:(id:string)=>void;drawing:Drawing|null;hiddenLayers:string[];showDxf:boolean;labels:boolean;showPoints:boolean;showPhotos:boolean;alkis:boolean;style:keyof typeof ALKIS_STYLES;opacity:number;fit:number;placing:boolean;onPlace:(p:Position)=>void;onError:(s:string)=>void}
+interface Props {osm:boolean;baseOpacity:number;gridCrs:string;editArea:boolean;onEditArea:(ring:number,index:number,op:'move'|'insert'|'delete',p?:{lat:number;lon:number})=>boolean;mission:Mission|null;selectedWaypoint:number;editDji:boolean;onSelectWaypoint:(i:number)=>void;onMoveWaypoint:(i:number,p:{lat:number;lon:number})=>void;ortho:Ortho|null;showOrtho:boolean;orthoOpacity:number;previousPoint:boolean;photos:Photo[];points:SurveyPoint[];selected:string|null;onSelect:(id:string)=>void;onPreview:(id:string|null)=>void;onOpen:(id:string)=>void;drawing:Drawing|null;showDxf:boolean;labels:boolean;showPoints:boolean;showPhotos:boolean;alkis:boolean;style:keyof typeof ALKIS_STYLES;opacity:number;fit:number;placing:boolean;onPlace:(p:Position)=>void;onError:(s:string)=>void}
 export default function SurveyMap(props:Props) {
   const {language,theme}=usePreferences();
   const [zoomLevel,setZoomLevel]=useState(18);
@@ -24,21 +26,32 @@ export default function SurveyMap(props:Props) {
   const latest=useRef(props);latest.current=props;
   useEffect(()=>{
     const m=L.map(node.current!,{maxZoom:MAX_MAP_ZOOM,zoomControl:false,preferCanvas:true}).setView([48.30723,11.65589],18);map.current=m;
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:MAX_MAP_ZOOM,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
+    L.control.scale({imperial:false}).addTo(m);
     overlay.current=L.layerGroup().addTo(m);cad.current=L.layerGroup().addTo(m);surveyPoints.current=L.layerGroup().addTo(m);dji.current=L.layerGroup().addTo(m);
     m.on('zoomend',()=>setZoomLevel(m.getZoom()));
     m.on('click',e=>{if(latest.current.placing)latest.current.onPlace({lat:e.latlng.lat,lon:e.latlng.lng,altitude:null});});
     const observer=new ResizeObserver(()=>m.invalidateSize());observer.observe(node.current!);
     return()=>{observer.disconnect();m.remove();map.current=undefined;};
   },[]);
+  const baseLayer=useRef<L.TileLayer>();
+  useEffect(()=>{
+    if(!props.osm)return;
+    const m=map.current!;
+    const layer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{zIndex:1,maxNativeZoom:19,maxZoom:MAX_MAP_ZOOM,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(m);
+    baseLayer.current=layer;
+    return ()=>{layer.remove();baseLayer.current=undefined};
+  },[props.osm]);
+  useEffect(()=>{baseLayer.current?.setOpacity(props.baseOpacity)},[props.osm,props.baseOpacity]);
+  useEffect(()=>{if(props.gridCrs)return coordinateGrid(map.current!,props.gridCrs)},[props.gridCrs]);
   useEffect(()=>{if(zoom.current)map.current!.removeControl(zoom.current);zoom.current=L.control.zoom({zoomInTitle:t('Vergrößern'),zoomOutTitle:t('Verkleinern')}).addTo(map.current!);},[language]);
   useEffect(()=>{
     const m=map.current!;if(wms.current){m.removeLayer(wms.current);wms.current=undefined;}
     if(!props.alkis)return;
-    const layer=L.tileLayer.wms(ALKIS_URL,{layers:ALKIS_STYLES[props.style],format:'image/png',transparent:true,version:'1.1.1',opacity:props.opacity,maxNativeZoom:22,maxZoom:MAX_MAP_ZOOM,attribution:'© Bayerische Vermessungsverwaltung · <a href="https://www.ldbv.bayern.de/produkte/weitere/opendata.html">LDBV</a> · <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a>'});
+    const layer=L.tileLayer.wms(ALKIS_URL,{layers:ALKIS_STYLES[props.style],format:'image/png',transparent:true,version:'1.1.1',opacity:props.opacity,zIndex:2,maxNativeZoom:22,maxZoom:MAX_MAP_ZOOM,attribution:'© Bayerische Vermessungsverwaltung · <a href="https://www.ldbv.bayern.de/produkte/weitere/opendata.html">LDBV</a> · <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a>'});
     layer.on('tileerror',()=>latest.current.onError(t("ALKIS konnte nicht geladen werden. Internetverbindung bzw. Dienst prüfen.")));
     layer.addTo(m);wms.current=layer;
-  },[props.alkis,props.style,props.opacity]);
+  },[props.alkis,props.style]);
+  useEffect(()=>{wms.current?.setOpacity(props.opacity)},[props.opacity,props.alkis,props.style]);
   useEffect(()=>{
     const m=map.current!;if(orthoLayer.current){m.removeLayer(orthoLayer.current);orthoLayer.current=undefined;}
     if(props.ortho&&props.showOrtho){const layer=new OrthoLayer(props.ortho,props.orthoOpacity);layer.on('tileerror',()=>latest.current.onError(t('Orthofoto konnte nicht nachgeladen werden.')));layer.addTo(m);orthoLayer.current=layer;}
@@ -73,15 +86,8 @@ export default function SurveyMap(props:Props) {
   useEffect(()=>{
     const g=cad.current!;g.clearLayers();
     const foreground=getComputedStyle(node.current!).getPropertyValue('--s-text').trim();
-    if(props.showDxf && props.drawing) for(const f of props.drawing.features) {
-      if(props.hiddenLayers.includes(f.layer))continue;
-      // Canvas strokeStyle needs a concrete color, not a CSS variable.
-      const color=f.color==='var(--s-text)'?foreground:f.color;
-      if(f.kind==='line')L.polyline(f.coords,{color,weight:2,opacity:.9,interactive:false}).addTo(g);
-      else if(f.kind==='point')L.circleMarker(f.coords[0],{radius:2,color,weight:1,interactive:false}).addTo(g);
-      else if(props.labels) {const el=document.createElement('span');el.textContent=f.text||'';el.style.color=color;L.marker(f.coords[0],{interactive:false,icon:L.divIcon({className:'dxf-label',html:el,iconSize:[110,20]})}).addTo(g);}
-    }
-  },[props.drawing,props.hiddenLayers,props.showDxf,props.labels,theme]);
+    if(props.showDxf && props.drawing)renderCad(g,props.drawing.features,props.labels,foreground);
+  },[props.drawing,props.showDxf,props.labels,theme]);
   useEffect(()=>{
     const g=surveyPoints.current!;g.clearLayers();
     if(props.showPoints)for(const p of props.points)L.circleMarker([p.lat,p.lon],{radius:3,color:'#74cfca',weight:1,fillOpacity:.55}).bindTooltip(t('PUNKT {name}',{name:p.name})).addTo(g);
@@ -128,7 +134,11 @@ export default function SurveyMap(props:Props) {
     const coords:[number,number][]=[];
     for(const p of props.photos){const pos=effectivePosition(p,props.points,props.previousPoint);if(pos)coords.push([pos.lat,pos.lon]);}
     if(!coords.length)for(const p of props.points)coords.push([p.lat,p.lon]);
-    if(props.drawing)for(const f of props.drawing.features)coords.push(...f.coords);
+    if(props.showDxf&&props.drawing){
+      const features=props.drawing.features;
+      const includeText=props.labels||!features.some(f=>f.kind!=='text');
+      for(const f of features)if(includeText||f.kind!=='text')for(const p of f.coords)coords.push(p);
+    }
     if(props.ortho&&props.showOrtho)coords.push(...props.ortho.bounds);
     if(props.mission){coords.push(...props.mission.rings.flat().map(p=>[p.lat,p.lon] as [number,number]),...props.mission.points.map(p=>[p.lat,p.lon] as [number,number]));}
     if(coords.length)map.current!.fitBounds(L.latLngBounds(coords).pad(.2),{maxZoom:20});

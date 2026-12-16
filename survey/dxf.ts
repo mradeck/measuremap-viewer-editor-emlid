@@ -36,6 +36,10 @@ export function parseDrawing(text:string,name:string,crs:string):Drawing {
     else if(type==='TEXT' || type==='MTEXT') {
       const p=entity.position||entity.startPoint;
       if(p) features.push({color,layer,kind:'text',coords:[project(p)],text:(entity.text||'').replace(/\\P/g,' ').replace(/\\[^;]+;/g,'').replace(/[{}]/g,'')});
+    } else if(type==='3DFACE'){
+      // dxf-parser may append an empty fifth vertex.
+      const vertices=entity.vertices.slice(0,4).filter((v:{x:number;y:number})=>Number.isFinite(v.x)&&Number.isFinite(v.y));
+      if(vertices.length>=3)features.push({color,layer,kind:'line',coords:[...vertices,vertices[0]].map(project)});
     } else if(['LINE','LWPOLYLINE','POLYLINE'].includes(type)) {
       const vertices=entity.vertices || [];
       if(vertices.length<2)continue;

@@ -45,3 +45,56 @@ test('BeTA2007 and DB_REF yield distinct horizontal coordinates', () => {
   for (const s of systems)
     assert.ok(proj4('EPSG:4326', s.id, [12, 51]).every(Number.isFinite), s.id);
 });
+
+import { gridStep } from '../survey/coordinateGrid';
+import { parseDrawing } from '../survey/dxf';
+
+test('grid chooses readable decimal intervals at different scales', () => {
+  assert.equal(gridStep(2.2), 2.5);
+  assert.equal(gridStep(90), 100);
+  assert.equal(gridStep(0.00003), 0.00005);
+});
+test('3DFACE preview closes the perimeter and discards parser padding', () => {
+  const text =
+    [
+      0,
+      'SECTION',
+      2,
+      'ENTITIES',
+      0,
+      '3DFACE',
+      8,
+      'base',
+      10,
+      691000,
+      20,
+      5353000,
+      30,
+      0,
+      11,
+      691002,
+      21,
+      5353000,
+      31,
+      0,
+      12,
+      691002,
+      22,
+      5353002,
+      32,
+      0,
+      13,
+      691000,
+      23,
+      5353002,
+      33,
+      0,
+      0,
+      'ENDSEC',
+      0,
+      'EOF',
+    ].join('\n') + '\n';
+  const f = parseDrawing(text, 'test.dxf', 'EPSG:25832').features[0];
+  assert.equal(f.coords.length, 5);
+  assert.deepEqual(f.coords[0], f.coords[4]);
+});
