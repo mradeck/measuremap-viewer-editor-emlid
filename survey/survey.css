@@ -48,9 +48,13 @@
 .local-import-tooltip[hidden]{display:none}
 .cad-export{font-size:12px;margin:8px 0;overflow-wrap:anywhere}
 .cad-export summary{cursor:pointer;font-weight:600;color:var(--s-text)}
-.cad-export fieldset{display:grid;gap:8px;min-width:0;padding:8px 0;border:0}
+.cad-export fieldset{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;margin:0;padding:8px 0;border:0}
+.cad-export select,.cad-export button{display:block;width:100%;min-width:0;box-sizing:border-box}
+.dxf-document select{padding-inline:3px;font-size:10px;text-overflow:ellipsis}
+.cad-export select{margin-top:4px}
+.cad-export .clean-option{display:flex;align-items:flex-start;gap:6px;line-height:1.45}
 .cad-export button{border:1px solid var(--s-border);border-radius:6px;padding:6px;color:inherit;background:transparent;cursor:pointer}
-.cad-export input{margin-right:5px}
+.cad-export input{flex:none;margin:2px 0 0}
 .cad-export [role=alert]{color:#cc4433}
 .map-stage{position:relative;min-width:0;isolation:isolate}
 .map-stage .survey-map{background:var(--s-inset)}

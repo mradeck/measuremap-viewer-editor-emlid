@@ -116,7 +116,7 @@ export function CadExport({
     });
   }
   const checkbox = (key: keyof typeof options, label: string) => (
-    <label>
+    <label className="clean-option">
       <input
         type="checkbox"
         checked={options[key]}
@@ -140,6 +140,7 @@ export function CadExport({
         <label>
           {tr('Zielsystem', 'Target CRS')}
           <select
+            title={crsLabel(target)}
             value={target}
             onChange={(e) => {
               setTarget(e.target.value);
