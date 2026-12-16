@@ -1,4 +1,4 @@
-# MeasureMap · v26.32.2
+# MeasureMap · v26.33.0
 
 [English](README.md) | **Deutsch**
 
@@ -84,14 +84,14 @@ npm run build
 
 Den gesamten Inhalt von `dist/` auf einen statischen Webserver kopieren. Unterverzeichnisse sind unterstützt (`base: './'`). Kein Backend und keine Foto-Uploads nötig. Nicht direkt über `file://` öffnen; zum lokalen Prüfen `npm run preview` verwenden.
 
-Die sichtbare Version folgt `Jahr.Push.Iteration`: zweistellige Jahreszahl · laufende Nummer des GitHub-Pushes auf `main` im Jahr · lokale Iteration (Anzeige `v26.32.2`, npm `26.32.2`). Vor jedem Push wird der Push-Zähler erhöht und die Iteration auf 1 gesetzt. Versionen bis v2026.10.1.31 folgten dem früheren Schema `vJahr.Monat.Version.Subversion`.
+Die sichtbare Version folgt `Jahr.Push.Iteration`: zweistellige Jahreszahl · laufende Nummer des GitHub-Pushes auf `main` im Jahr · lokale Iteration (Anzeige `v26.33.0`, npm `26.33.0`). Vor jedem Push wird der Push-Zähler erhöht und die Iteration auf 1 gesetzt. Versionen bis v2026.10.1.31 folgten dem früheren Schema `vJahr.Monat.Version.Subversion`.
 
 ## Arbeitsablauf
 
 1. Emlid-Fotoordner, einzelne Dateien oder ZIP laden. CSV und Fotos dürfen gemeinsam oder nacheinander geladen werden.
 2. CSV benötigt `Latitude` und `Longitude`; der Emlid-Export wird anhand seiner englischen Spaltenüberschriften eingelesen. Komma, Semikolon, Tab und zitierte Felder werden unterstützt.
 3. Zuordnung erfolgt zuerst exakt über `Point photos`, dann über einen eindeutigen Emlid-Punktnamen im Dateinamen. Mehrdeutige Treffer werden nicht automatisch zugeordnet. Alternativ im Fotodetail einen Vermessungspunkt wählen. Die Emlid-Versatzkorrektur ist **standardmäßig aktiv**; ihre Wirkung auf automatische Zuordnungen ist unten beschrieben.
-4. DXF importieren. Das Koordinatensystem muss angegeben werden, da DXF in der Regel kein zuverlässiges CRS enthält. Vorgabe: EPSG:25832, ETRS89 / UTM 32N. Außerdem verfügbar: 25833, 32632, 32633 und 4326. Lokale CAD-Koordinaten benötigen eine vorherige Georeferenzierung.
+4. DXF importieren und den Vorschlag für die Quelle je Datei prüfen. Die Karte rechnet automatisch in geografische Koordinaten um. „Clean · DXF-Export“ öffnet die Bereinigung mit eigener Zielauswahl.
 5. OSM und optional ALKIS Bayern einblenden. Fotos, Messpunkte und DXF kontrollieren; einzelne DXF-Layer und Beschriftungen ein-/ausblenden.
 6. Fotos einzeln oder gemeinsam als ZIP exportieren. Fotos ohne Position, ausgeschlossene Fotos und Nicht-JPEGs werden ausgelassen; Fehler werden angezeigt und im Protokoll dokumentiert.
 
@@ -180,3 +180,12 @@ Neutrales Grau/Blau-Farbschema statt des bisherigen Mint-/Petrol-Schemas, hell u
 ## Favicon und einzeilige Fußleiste · 26.32.2 · 2026-11-02
 
 26.32.2 — Favicon jetzt wie das Markenzeichen der Kopfleiste (helles Interface): gedrehte, abgerundete Raute in Weiß mit blauem Rahmen und dem blauen Scan-Symbol statt des grünen Icons; zusätzlich `favicon-32.png` und `apple-touch-icon.png` (180 px, weißer Grund). Die untere Fußleiste steht ab 1200 px Breite in einer Zeile (Autor links, Links rechts), auf schmalen Bildschirmen bricht sie um. Dafür heißt der Link **Formate & Datenschutz** (voller Titel „Formate, Datenschutz & Google Fotos“ als Tooltip, Dialog unverändert) und die Datenlizenz steht als **dl-de/by-2-0** (voller Name als Tooltip). Funktionen unverändert.
+
+
+## DXF · 26.33.0 · 2026-12-16
+
+Dateiname und Modellkoordinaten liefern einen Vorschlag. Ohne Zonenhinweis wird bei sechsstelligen UTM-Ostwerten Zone 32 angenommen. GK und DB_REF können gleich aussehen. Lokale Baustellensysteme brauchen Passpunkte. Bei gemischten Systemen die Zeichnung vorab aufteilen.
+
+Für die Kartenansicht sind zusätzlich zu den 78 projizierten Systemen aus [catalog.json](catalog.json) die geografischen EPSG-Codes 4326, 4258 und 5681 verfügbar. Der DXF-Export verwendet Meter, X als Ostwert und Y als Nordwert. Beispiele sind UTM32 ↔ UTM33, DHDN mit BeTA2007 und DB_REF mit sieben Parametern. EPSG 9928–9935 im Dateinamen wählen nur den horizontalen DB_REF-Anteil. Z bleibt unverändert. Historische Transformationen können um Meter abweichen. Lage an unabhängigen Punkten prüfen.
+
+„Datei prüfen“ lädt die CAD-Laufzeit von jsDelivr. Die DXF bleibt lokal (maximal 25 MB). Duplikate im gleichen Layer und über Layer hinweg sind zur Entfernung vorausgewählt. Entfernte Gruppen und Punkte lassen sich zusätzlich ausschließen. „Bereinigen“ erzeugt eine neue R2018-Modellraumdatei aus allen Layern, auch ausgeblendeten. Blöcke werden zerlegt, Kurven angenähert, Papierlayouts entfallen. Auslassungen im JSON-Bericht prüfen. Für reine Bereinigung die Quelle als Ziel belassen. [Lizenz und Gitterquelle](public/THIRD-PARTY-NOTICES.txt).

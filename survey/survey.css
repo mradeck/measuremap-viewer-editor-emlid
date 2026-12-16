@@ -46,3 +46,9 @@
 .local-import-info>.icon-button:focus-visible{outline:2px solid var(--s-mint);outline-offset:3px}
 .local-import-tooltip{position:absolute;right:0;top:100%;z-index:900;width:100%;box-sizing:border-box;padding:12px;background:var(--s-panel);color:var(--s-text);border:1px solid var(--s-border);border-radius:8px;box-shadow:0 8px 24px #0003;font-size:11px;line-height:1.7}
 .local-import-tooltip[hidden]{display:none}
+.cad-export{font-size:12px;margin:8px 0;overflow-wrap:anywhere}
+.cad-export summary{cursor:pointer;font-weight:600;color:var(--s-text)}
+.cad-export fieldset{display:grid;gap:8px;min-width:0;padding:8px 0;border:0}
+.cad-export button{border:1px solid var(--s-border);border-radius:6px;padding:6px;color:inherit;background:transparent;cursor:pointer}
+.cad-export input{margin-right:5px}
+.cad-export [role=alert]{color:#cc4433}

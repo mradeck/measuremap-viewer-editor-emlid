@@ -1,4 +1,4 @@
-# MeasureMap · v26.32.2
+# MeasureMap · v26.33.0
 
 **English** | [Deutsch](README.de.md)
 
@@ -84,14 +84,14 @@ npm run build
 
 Copy the entire contents of `dist/` to a static web server. Subdirectory hosting is supported (`base: './'`). No backend or photo uploads are required. Do not open the app directly through `file://`; use `npm run preview` for local testing.
 
-The displayed version follows `Year.Push.Iteration`: two-digit year · running number of the GitHub push to `main` in that year · local iteration (shown as `v26.32.2`, npm `26.32.2`). Before each push the push counter is increased and the iteration reset to 1. Versions up to v2026.10.1.31 used the former scheme `vYear.Month.Version.Subversion`.
+The displayed version follows `Year.Push.Iteration`: two-digit year · running number of the GitHub push to `main` in that year · local iteration (shown as `v26.33.0`, npm `26.33.0`). Before each push the push counter is increased and the iteration reset to 1. Versions up to v2026.10.1.31 used the former scheme `vYear.Month.Version.Subversion`.
 
 ## Workflow
 
 1. Load an Emlid photo folder, individual files or a ZIP archive. CSV and photos can be loaded together or separately.
 2. The CSV must contain `Latitude` and `Longitude`. Emlid exports are parsed using their English column headers. Comma, semicolon and tab delimiters, as well as quoted fields, are supported.
 3. Photos are matched first by exact filenames in `Point photos`, then by an unambiguous Emlid point name in the filename. Ambiguous matches are not assigned automatically. You can also select a survey point in the photo detail panel. The Emlid offset correction is **enabled by default**; see below for its effect on automatic assignments.
-4. Import a DXF drawing. Specify its coordinate reference system, since DXF generally does not contain a reliable CRS. The default is EPSG:25832, ETRS89 / UTM 32N. Also supported: 25833, 32632, 32633 and 4326. Local CAD coordinates require prior georeferencing.
+4. Import DXF and check the suggested source per file. The map projects to geographic coordinates automatically. Open **Clean · DXF-Export** for cleanup and a separate target selection.
 5. Display OSM and optional Bavarian ALKIS layers. Check photos, survey points and DXF geometry; toggle individual DXF layers and labels.
 6. Export individual photos or a ZIP archive. Photos without a position, excluded photos and non-JPEG files are omitted. Errors are displayed and recorded in the export report.
 
@@ -251,3 +251,12 @@ Neutral gray/blue color scheme replaces the previous mint/teal scheme, in light 
 ## Favicon and single-line footer · 26.32.2 · 2026-11-02
 
 26.32.2 — Favicon now matches the header brand mark (light interface): rotated rounded diamond in white with a blue border and the blue scan icon instead of the green icon; plus `favicon-32.png` and `apple-touch-icon.png` (180 px, white background). From 1200 px width the bottom footer is a single line (author left, links right); narrow screens still wrap. The link now reads **Formats & privacy** (full title “Formats, privacy & Google Photos” as tooltip, dialog unchanged) and the data licence is shown as **dl-de/by-2-0** (full name as tooltip). Features unchanged.
+
+
+## DXF · 26.33.0 · 2026-12-16
+
+The filename and model coordinates suggest a source. Six-digit UTM eastings default to zone 32 without a zone hint. GK and DB_REF can share the same range. Local site systems need control points. Split mixed drawings before import.
+
+The map adds geographic EPSG codes 4326, 4258 and 5681 to the 78 projected systems in [catalog.json](catalog.json). DXF export uses metres with X east and Y north. Examples include UTM32 ↔ UTM33, DHDN via BeTA2007 and seven-parameter DB_REF. Filename codes 9928–9935 select only the horizontal DB_REF component. Z is preserved. Historical transformations may differ by metres. Verify against independent control points.
+
+Inspecting loads the CAD runtime from jsDelivr. The DXF stays local (25 MB maximum). Within-layer and cross-layer duplicate removal are selected by default. Distant groups and points can also be excluded. Clean generates a new R2018 model-space file from all layers including hidden layers. Blocks expand, curves are approximated and paper layouts are omitted. Review omissions in the JSON report. Keep source and target equal for cleanup alone. [Licences and grid provenance](public/THIRD-PARTY-NOTICES.txt).

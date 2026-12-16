@@ -3,7 +3,7 @@ import DxfParser from 'dxf-parser';
 import {projectToLatLon} from './model';
 export interface DrawingFeature {color:string;layer:string; kind:'line'|'point'|'text'; coords:[number,number][]; text?:string}
 export interface Drawing {name:string; features:DrawingFeature[]; unsupported:string[]; crs:string}
-export interface DrawingDocument extends Drawing {id:string;source:string;visible:boolean;hiddenLayers:string[]}
+export interface DrawingDocument extends Drawing {id:string;source:string;original?:File;suggested?:boolean;visible:boolean;hiddenLayers:string[]}
 export function visibleDrawing(documents:DrawingDocument[]):Drawing|null {
   if(!documents.length)return null;
   return {name:'DXF',crs:'',unsupported:[...new Set(documents.flatMap(d=>d.unsupported))],features:documents.filter(d=>d.visible).flatMap(d=>d.features.filter(f=>!d.hiddenLayers.includes(f.layer)))};

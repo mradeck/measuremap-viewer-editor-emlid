@@ -3,13 +3,9 @@ import Papa from 'papaparse';
 import exifr from 'exifr';
 import proj4 from 'proj4';
 
-export const VERSION_NUMBER = '26.32.2';
+export const VERSION_NUMBER = '26.33.0';
 export const VERSION = `v${VERSION_NUMBER}`;
-export const CRS_OPTIONS = ['EPSG:25832', 'EPSG:25833', 'EPSG:32632', 'EPSG:32633', 'EPSG:4326'] as const;
-for (const zone of [32, 33]) {
-  proj4.defs(`EPSG:258${zone}`, `+proj=utm +zone=${zone} +ellps=GRS80 +units=m +no_defs`);
-  proj4.defs(`EPSG:326${zone}`, `+proj=utm +zone=${zone} +datum=WGS84 +units=m +no_defs`);
-}
+export {CRS_OPTIONS} from './crs';
 export interface Position { lat: number; lon: number; altitude: number | null }
 export interface SurveyPoint extends Position {
   id: string; name: string; sourceRow?: number; easting: number | null; northing: number | null;

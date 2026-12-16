@@ -1,0 +1,470 @@
+{
+  "utm": {
+    "code": 25832,
+    "name": "ETRS89 / UTM32N",
+    "proj": "+proj=utm +zone=32 +ellps=GRS80",
+    "shift": ""
+  },
+  "25833": {
+    "code": 25833,
+    "name": "ETRS89 / UTM33N",
+    "proj": "+proj=utm +zone=33 +ellps=GRS80",
+    "shift": ""
+  },
+  "gk4": {
+    "code": 31468,
+    "name": "DHDN / GK4",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=12 +k=1 +x_0=4500000 +y_0=0 +ellps=bessel",
+    "shift": "grid"
+  },
+  "31467": {
+    "code": 31467,
+    "name": "DHDN / GK3",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=1 +x_0=3500000 +y_0=0 +ellps=bessel",
+    "shift": "grid"
+  },
+  "31466": {
+    "code": 31466,
+    "name": "DHDN / GK2",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=6 +k=1 +x_0=2500000 +y_0=0 +ellps=bessel",
+    "shift": "grid"
+  },
+  "31469": {
+    "code": 31469,
+    "name": "DHDN / GK5",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=1 +x_0=5500000 +y_0=0 +ellps=bessel",
+    "shift": "grid"
+  },
+  "5682": {
+    "code": 5682,
+    "name": "DB_REF / GK2 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=6 +k=1 +x_0=2500000 +y_0=0 +ellps=bessel",
+    "shift": "584.9636,107.7175,413.8067,1.1155,0.2824,-3.1384,7.9922"
+  },
+  "5683": {
+    "code": 5683,
+    "name": "DB_REF / GK3 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=1 +x_0=3500000 +y_0=0 +ellps=bessel",
+    "shift": "584.9636,107.7175,413.8067,1.1155,0.2824,-3.1384,7.9922"
+  },
+  "5684": {
+    "code": 5684,
+    "name": "DB_REF / GK4 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=12 +k=1 +x_0=4500000 +y_0=0 +ellps=bessel",
+    "shift": "584.9636,107.7175,413.8067,1.1155,0.2824,-3.1384,7.9922"
+  },
+  "5685": {
+    "code": 5685,
+    "name": "DB_REF / GK5 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=1 +x_0=5500000 +y_0=0 +ellps=bessel",
+    "shift": "584.9636,107.7175,413.8067,1.1155,0.2824,-3.1384,7.9922"
+  },
+  "4647": {
+    "code": 4647,
+    "name": "ETRS89 / UTM32N (zE-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=0.9996 +x_0=32500000 +y_0=0 +ellps=GRS80",
+    "shift": ""
+  },
+  "5650": {
+    "code": 5650,
+    "name": "ETRS89 / UTM33N (zE-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=0.9996 +x_0=33500000 +y_0=0 +ellps=GRS80",
+    "shift": ""
+  },
+  "25831": {
+    "code": 25831,
+    "name": "ETRS89 / UTM31N",
+    "proj": "+proj=utm +zone=31 +ellps=GRS80",
+    "shift": ""
+  },
+  "32632": {
+    "code": 32632,
+    "name": "WGS 84 / UTM32N",
+    "proj": "+proj=utm +zone=32 +datum=WGS84",
+    "shift": ""
+  },
+  "32633": {
+    "code": 32633,
+    "name": "WGS 84 / UTM33N",
+    "proj": "+proj=utm +zone=33 +datum=WGS84",
+    "shift": ""
+  },
+  "32631": {
+    "code": 32631,
+    "name": "WGS 84 / UTM31N",
+    "proj": "+proj=utm +zone=31 +datum=WGS84",
+    "shift": ""
+  },
+  "3035": {
+    "code": 3035,
+    "name": "ETRS89-extended / LAEA Europe",
+    "proj": "+proj=laea +lat_0=52 +lon_0=10 +x_0=4321000 +y_0=3210000 +ellps=GRS80",
+    "shift": ""
+  },
+  "3034": {
+    "code": 3034,
+    "name": "ETRS89-extended / LCC Europe",
+    "proj": "+proj=lcc +lat_0=52 +lon_0=10 +lat_1=35 +lat_2=65 +x_0=4000000 +y_0=2800000 +ellps=GRS80",
+    "shift": ""
+  },
+  "3857": {
+    "code": 3857,
+    "name": "WGS 84 / Pseudo-Mercator",
+    "proj": "+proj=webmerc +ellps=WGS84",
+    "shift": ""
+  },
+  "23033": {
+    "code": 23033,
+    "name": "ED50 / UTM33N",
+    "proj": "+proj=utm +zone=33 +ellps=intl",
+    "shift": "-87,-98,-121,0,0,0,0"
+  },
+  "2397": {
+    "code": 2397,
+    "name": "Pulkovo 1942(83) / GK3",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=1 +x_0=3500000 +y_0=0 +ellps=krass",
+    "shift": "24.9,-126.4,-93.2,-0.063,-0.247,-0.041,1.01"
+  },
+  "2398": {
+    "code": 2398,
+    "name": "Pulkovo 1942(83) / GK4",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=12 +k=1 +x_0=4500000 +y_0=0 +ellps=krass",
+    "shift": "24.9,-126.4,-93.2,-0.063,-0.247,-0.041,1.01"
+  },
+  "2399": {
+    "code": 2399,
+    "name": "Pulkovo 1942(83) / GK5",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=1 +x_0=5500000 +y_0=0 +ellps=krass",
+    "shift": "24.9,-126.4,-93.2,-0.063,-0.247,-0.041,1.01"
+  },
+  "3043": {
+    "code": 3043,
+    "name": "ETRS89 / UTM31N (N-E)",
+    "proj": "+proj=utm +zone=31 +ellps=GRS80",
+    "shift": ""
+  },
+  "3044": {
+    "code": 3044,
+    "name": "ETRS89 / UTM32N (N-E)",
+    "proj": "+proj=utm +zone=32 +ellps=GRS80",
+    "shift": ""
+  },
+  "3045": {
+    "code": 3045,
+    "name": "ETRS89 / UTM33N (N-E)",
+    "proj": "+proj=utm +zone=33 +ellps=GRS80",
+    "shift": ""
+  },
+  "3068": {
+    "code": 3068,
+    "name": "DHDN / Soldner Berlin",
+    "proj": "+proj=cass +lat_0=52.4186482777778 +lon_0=13.6272036666667 +x_0=40000 +y_0=10000 +ellps=bessel",
+    "shift": "grid"
+  },
+  "3329": {
+    "code": 3329,
+    "name": "Pulkovo 1942(58) / GK5",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=1 +x_0=5500000 +y_0=0 +ellps=krass",
+    "shift": "33.4,-146.6,-76.3,-0.359,-0.053,0.844,-0.84"
+  },
+  "3333": {
+    "code": 3333,
+    "name": "Pulkovo 1942(58) / Gauss-Kruger zone 3",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=1 +x_0=3500000 +y_0=0 +ellps=krass",
+    "shift": "33.4,-146.6,-76.3,-0.359,-0.053,0.844,-0.84"
+  },
+  "3396": {
+    "code": 3396,
+    "name": "PD/83 / GK3",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=1 +x_0=3500000 +y_0=0 +ellps=bessel",
+    "shift": "599.4,72.4,419.2,-0.062,-0.022,-2.723,6.46"
+  },
+  "3397": {
+    "code": 3397,
+    "name": "PD/83 / GK4",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=12 +k=1 +x_0=4500000 +y_0=0 +ellps=bessel",
+    "shift": "599.4,72.4,419.2,-0.062,-0.022,-2.723,6.46"
+  },
+  "3398": {
+    "code": 3398,
+    "name": "RD/83 / GK4",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=12 +k=1 +x_0=4500000 +y_0=0 +ellps=bessel",
+    "shift": "612.4,77,440.2,-0.054,0.057,-2.797,2.55"
+  },
+  "3399": {
+    "code": 3399,
+    "name": "RD/83 / GK5",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=1 +x_0=5500000 +y_0=0 +ellps=bessel",
+    "shift": "612.4,77,440.2,-0.054,0.057,-2.797,2.55"
+  },
+  "3833": {
+    "code": 3833,
+    "name": "Pulkovo 1942(58) / Gauss-Kruger zone 2",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=1 +x_0=2500000 +y_0=0 +ellps=krass",
+    "shift": "33.4,-146.6,-76.3,-0.359,-0.053,0.844,-0.84"
+  },
+  "3834": {
+    "code": 3834,
+    "name": "Pulkovo 1942(83) / Gauss-Kruger zone 2",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=1 +x_0=2500000 +y_0=0 +ellps=krass",
+    "shift": "24.9,-126.4,-93.2,-0.063,-0.247,-0.041,1.01"
+  },
+  "3835": {
+    "code": 3835,
+    "name": "Pulkovo 1942(83) / Gauss-Kruger zone 3",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=1 +x_0=3500000 +y_0=0 +ellps=krass",
+    "shift": "24.9,-126.4,-93.2,-0.063,-0.247,-0.041,1.01"
+  },
+  "3837": {
+    "code": 3837,
+    "name": "Pulkovo 1942(58) / GK3",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=1 +x_0=3500000 +y_0=0 +ellps=krass",
+    "shift": "33.4,-146.6,-76.3,-0.359,-0.053,0.844,-0.84"
+  },
+  "3838": {
+    "code": 3838,
+    "name": "Pulkovo 1942(58) / GK4",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=12 +k=1 +x_0=4500000 +y_0=0 +ellps=krass",
+    "shift": "33.4,-146.6,-76.3,-0.359,-0.053,0.844,-0.84"
+  },
+  "4839": {
+    "code": 4839,
+    "name": "ETRS89 / LCC Germany (N-E)",
+    "proj": "+proj=lcc +lat_0=51 +lon_0=10.5 +lat_1=48.6666666666667 +lat_2=53.6666666666667 +x_0=0 +y_0=0 +ellps=GRS80",
+    "shift": ""
+  },
+  "5243": {
+    "code": 5243,
+    "name": "ETRS89 / LCC Germany (E-N)",
+    "proj": "+proj=lcc +lat_0=51 +lon_0=10.5 +lat_1=48.6666666666667 +lat_2=53.6666666666667 +x_0=0 +y_0=0 +ellps=GRS80",
+    "shift": ""
+  },
+  "5520": {
+    "code": 5520,
+    "name": "DHDN / GK1",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=3 +k=1 +x_0=1500000 +y_0=0 +ellps=bessel",
+    "shift": "grid"
+  },
+  "5596": {
+    "code": 5596,
+    "name": "FEH2010 / Fehmarnbelt TM",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=11.3333333333333 +k=1 +x_0=1000000 +y_0=0 +ellps=GRS80",
+    "shift": ""
+  },
+  "5631": {
+    "code": 5631,
+    "name": "Pulkovo 1942(58) / Gauss-Kruger zone 2 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=1 +x_0=2500000 +y_0=0 +ellps=krass",
+    "shift": "33.4,-146.6,-76.3,-0.359,-0.053,0.844,-0.84"
+  },
+  "5649": {
+    "code": 5649,
+    "name": "ETRS89 / UTM31N (zE-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=3 +k=0.9996 +x_0=31500000 +y_0=0 +ellps=GRS80",
+    "shift": ""
+  },
+  "5651": {
+    "code": 5651,
+    "name": "ETRS89 / UTM31N (N-zE)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=3 +k=0.9996 +x_0=31500000 +y_0=0 +ellps=GRS80",
+    "shift": ""
+  },
+  "5652": {
+    "code": 5652,
+    "name": "ETRS89 / UTM32N (N-zE)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=0.9996 +x_0=32500000 +y_0=0 +ellps=GRS80",
+    "shift": ""
+  },
+  "5653": {
+    "code": 5653,
+    "name": "ETRS89 / UTM33N (N-zE)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=0.9996 +x_0=33500000 +y_0=0 +ellps=GRS80",
+    "shift": ""
+  },
+  "5663": {
+    "code": 5663,
+    "name": "Pulkovo 1942(58) / Gauss-Kruger zone 3 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=1 +x_0=3500000 +y_0=0 +ellps=krass",
+    "shift": "33.4,-146.6,-76.3,-0.359,-0.053,0.844,-0.84"
+  },
+  "5664": {
+    "code": 5664,
+    "name": "Pulkovo 1942(83) / Gauss-Kruger zone 2 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=1 +x_0=2500000 +y_0=0 +ellps=krass",
+    "shift": "24.9,-126.4,-93.2,-0.063,-0.247,-0.041,1.01"
+  },
+  "5665": {
+    "code": 5665,
+    "name": "Pulkovo 1942(83) / Gauss-Kruger zone 3 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=1 +x_0=3500000 +y_0=0 +ellps=krass",
+    "shift": "24.9,-126.4,-93.2,-0.063,-0.247,-0.041,1.01"
+  },
+  "5666": {
+    "code": 5666,
+    "name": "PD/83 / GK3 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=1 +x_0=3500000 +y_0=0 +ellps=bessel",
+    "shift": "599.4,72.4,419.2,-0.062,-0.022,-2.723,6.46"
+  },
+  "5667": {
+    "code": 5667,
+    "name": "PD/83 / GK4 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=12 +k=1 +x_0=4500000 +y_0=0 +ellps=bessel",
+    "shift": "599.4,72.4,419.2,-0.062,-0.022,-2.723,6.46"
+  },
+  "5668": {
+    "code": 5668,
+    "name": "RD/83 / GK4 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=12 +k=1 +x_0=4500000 +y_0=0 +ellps=bessel",
+    "shift": "612.4,77,440.2,-0.054,0.057,-2.797,2.55"
+  },
+  "5669": {
+    "code": 5669,
+    "name": "RD/83 / GK5 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=1 +x_0=5500000 +y_0=0 +ellps=bessel",
+    "shift": "612.4,77,440.2,-0.054,0.057,-2.797,2.55"
+  },
+  "5670": {
+    "code": 5670,
+    "name": "Pulkovo 1942(58) / GK3 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=1 +x_0=3500000 +y_0=0 +ellps=krass",
+    "shift": "33.4,-146.6,-76.3,-0.359,-0.053,0.844,-0.84"
+  },
+  "5671": {
+    "code": 5671,
+    "name": "Pulkovo 1942(58) / GK4 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=12 +k=1 +x_0=4500000 +y_0=0 +ellps=krass",
+    "shift": "33.4,-146.6,-76.3,-0.359,-0.053,0.844,-0.84"
+  },
+  "5672": {
+    "code": 5672,
+    "name": "Pulkovo 1942(58) / GK5 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=1 +x_0=5500000 +y_0=0 +ellps=krass",
+    "shift": "33.4,-146.6,-76.3,-0.359,-0.053,0.844,-0.84"
+  },
+  "5673": {
+    "code": 5673,
+    "name": "Pulkovo 1942(83) / GK3 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=1 +x_0=3500000 +y_0=0 +ellps=krass",
+    "shift": "24.9,-126.4,-93.2,-0.063,-0.247,-0.041,1.01"
+  },
+  "5674": {
+    "code": 5674,
+    "name": "Pulkovo 1942(83) / GK4 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=12 +k=1 +x_0=4500000 +y_0=0 +ellps=krass",
+    "shift": "24.9,-126.4,-93.2,-0.063,-0.247,-0.041,1.01"
+  },
+  "5675": {
+    "code": 5675,
+    "name": "Pulkovo 1942(83) / GK5 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=1 +x_0=5500000 +y_0=0 +ellps=krass",
+    "shift": "24.9,-126.4,-93.2,-0.063,-0.247,-0.041,1.01"
+  },
+  "5676": {
+    "code": 5676,
+    "name": "DHDN / GK2 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=6 +k=1 +x_0=2500000 +y_0=0 +ellps=bessel",
+    "shift": "grid"
+  },
+  "5677": {
+    "code": 5677,
+    "name": "DHDN / GK3 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=1 +x_0=3500000 +y_0=0 +ellps=bessel",
+    "shift": "grid"
+  },
+  "5678": {
+    "code": 5678,
+    "name": "DHDN / GK4 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=12 +k=1 +x_0=4500000 +y_0=0 +ellps=bessel",
+    "shift": "grid"
+  },
+  "5679": {
+    "code": 5679,
+    "name": "DHDN / GK5 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=1 +x_0=5500000 +y_0=0 +ellps=bessel",
+    "shift": "grid"
+  },
+  "5680": {
+    "code": 5680,
+    "name": "DHDN / GK1 (E-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=3 +k=1 +x_0=1500000 +y_0=0 +ellps=bessel",
+    "shift": "grid"
+  },
+  "8395": {
+    "code": 8395,
+    "name": "ETRS89 / Gauss-Kruger CM 9E",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=1 +x_0=500000 +y_0=0 +ellps=GRS80",
+    "shift": ""
+  },
+  "10285": {
+    "code": 10285,
+    "name": "ETRS89/DREF91/2016 / GK3",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=1 +x_0=3500000 +y_0=0 +ellps=GRS80",
+    "shift": "0,0,0,0.000658,-0.000208,0.000755,0"
+  },
+  "10286": {
+    "code": 10286,
+    "name": "ETRS89/DREF91/2016 / UTM31N (N-zE)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=3 +k=0.9996 +x_0=31500000 +y_0=0 +ellps=GRS80",
+    "shift": "0,0,0,0.000658,-0.000208,0.000755,0"
+  },
+  "10287": {
+    "code": 10287,
+    "name": "ETRS89/DREF91/2016 / UTM31N (zE-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=3 +k=0.9996 +x_0=31500000 +y_0=0 +ellps=GRS80",
+    "shift": "0,0,0,0.000658,-0.000208,0.000755,0"
+  },
+  "10288": {
+    "code": 10288,
+    "name": "ETRS89/DREF91/2016 / UTM32N (N-zE)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=0.9996 +x_0=32500000 +y_0=0 +ellps=GRS80",
+    "shift": "0,0,0,0.000658,-0.000208,0.000755,0"
+  },
+  "10289": {
+    "code": 10289,
+    "name": "ETRS89/DREF91/2016 / UTM32N (zE-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=9 +k=0.9996 +x_0=32500000 +y_0=0 +ellps=GRS80",
+    "shift": "0,0,0,0.000658,-0.000208,0.000755,0"
+  },
+  "10290": {
+    "code": 10290,
+    "name": "ETRS89/DREF91/2016 / UTM33N (N-zE)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=0.9996 +x_0=33500000 +y_0=0 +ellps=GRS80",
+    "shift": "0,0,0,0.000658,-0.000208,0.000755,0"
+  },
+  "10291": {
+    "code": 10291,
+    "name": "ETRS89/DREF91/2016 / UTM33N (zE-N)",
+    "proj": "+proj=tmerc +lat_0=0 +lon_0=15 +k=0.9996 +x_0=33500000 +y_0=0 +ellps=GRS80",
+    "shift": "0,0,0,0.000658,-0.000208,0.000755,0"
+  },
+  "10731": {
+    "code": 10731,
+    "name": "ETRS89/DREF91/2016 / UTM31N",
+    "proj": "+proj=utm +zone=31 +ellps=GRS80",
+    "shift": "0,0,0,0.000658,-0.000208,0.000755,0"
+  },
+  "10732": {
+    "code": 10732,
+    "name": "ETRS89/DREF91/2016 / UTM32N",
+    "proj": "+proj=utm +zone=32 +ellps=GRS80",
+    "shift": "0,0,0,0.000658,-0.000208,0.000755,0"
+  },
+  "10733": {
+    "code": 10733,
+    "name": "ETRS89/DREF91/2016 / UTM33N",
+    "proj": "+proj=utm +zone=33 +ellps=GRS80",
+    "shift": "0,0,0,0.000658,-0.000208,0.000755,0"
+  },
+  "23031": {
+    "code": 23031,
+    "name": "ED50 / UTM31N",
+    "proj": "+proj=utm +zone=31 +ellps=intl",
+    "shift": "-87,-98,-121,0,0,0,0"
+  },
+  "23032": {
+    "code": 23032,
+    "name": "ED50 / UTM32N",
+    "proj": "+proj=utm +zone=32 +ellps=intl",
+    "shift": "-87,-98,-121,0,0,0,0"
+  }
+}
