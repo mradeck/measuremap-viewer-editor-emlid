@@ -52,7 +52,9 @@ import { parseDrawing } from '../survey/dxf';
 test('grid chooses readable decimal intervals at different scales', () => {
   assert.equal(gridStep(2.2), 2.5);
   assert.equal(gridStep(90), 100);
-  assert.equal(gridStep(0.00003), 0.00005);
+  // Node versions can round powers of ten one floating-point step apart.
+  const expected = 0.00005;
+  assert.ok(Math.abs(gridStep(0.00003) - expected) <= Number.EPSILON * expected);
 });
 test('3DFACE preview closes the perimeter and discards parser padding', () => {
   const text =
