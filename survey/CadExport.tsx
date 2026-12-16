@@ -44,12 +44,11 @@ export function CadExport({
     points: false,
   });
   const worker = useRef<Worker | null>(null);
+  const exportBase = useRef('');
   useEffect(() => () => worker.current?.terminate(), []);
   const tr = (a: string, b: string) => (de ? a : b);
   if (!source || !doc.original) return null;
   const direction = source.key + '-' + systemFor(target)!.key;
-  const base =
-    doc.name.replace(/\.dxf$/i, '') + '_clean_' + target.replace(':', '');
   function reset() {
     worker.current?.terminate();
     worker.current = null;
@@ -78,7 +77,7 @@ export function CadExport({
         if (data.type === 'inventory') setInventory(data.inventory);
         if (data.type === 'result') setReport(data.report);
         if (data.type === 'export')
-          save(new Blob([data.output]), base + '.dxf');
+          save(new Blob([data.output]), exportBase.current + '.dxf');
       };
       const file = await doc.original!.arrayBuffer();
       if (worker.current === w)
@@ -101,6 +100,9 @@ export function CadExport({
     )
     .map((e) => e.id);
   function process() {
+    // The target may have changed since the worker was created for inspection.
+    const stem = doc.name.replace(/\.dxf$/i, '');
+    exportBase.current = `${stem}_clean_${doc.crs.replace(':', '')}_to_${target.replace(':', '')}`;
     setBusy(true);
     setError('');
     setReport(undefined);
@@ -218,7 +220,7 @@ export function CadExport({
               onClick={() =>
                 save(
                   new Blob([JSON.stringify(report, null, 2)]),
-                  base + '.json',
+                  exportBase.current + '.json',
                 )
               }
             >
