@@ -1,4 +1,4 @@
-# MeasureMap · v26.33.2
+# MeasureMap · v26.34.1
 
 **English** | [Deutsch](README.de.md)
 
@@ -84,7 +84,7 @@ npm run build
 
 Copy the entire contents of `dist/` to a static web server. Subdirectory hosting is supported (`base: './'`). No backend or photo uploads are required. Do not open the app directly through `file://`; use `npm run preview` for local testing.
 
-The displayed version follows `Year.Push.Iteration`: two-digit year · running number of the GitHub push to `main` in that year · local iteration (shown as `v26.33.2`, npm `26.33.2`). Before each push the push counter is increased and the iteration reset to 1. Versions up to v2026.10.1.31 used the former scheme `vYear.Month.Version.Subversion`.
+The displayed version follows `Year.Push.Iteration`: two-digit year · running number of the GitHub push to `main` in that year · local iteration (shown as `v26.34.1`, npm `26.34.1`). Before each push the push counter is increased and the iteration reset to 1. Versions up to v2026.10.1.31 used the former scheme `vYear.Month.Version.Subversion`.
 
 ## Workflow
 
@@ -261,6 +261,6 @@ The map adds geographic EPSG codes 4326, 4258 and 5681 to the 78 projected syste
 
 Inspecting loads the CAD runtime from jsDelivr. The DXF stays local (25 MB maximum). Within-layer and cross-layer duplicate removal are selected by default. Distant groups and points can also be excluded. Clean generates a new R2018 model-space file from all layers including hidden layers. Blocks expand, curves are approximated and paper layouts are omitted. Review omissions in the JSON report. Keep source and target equal for cleanup alone. [Licences and grid provenance](public/THIRD-PARTY-NOTICES.txt).
 
-## Viewer · 26.33.2 · 2026-12-16
+## Viewer · 26.34.1 · 2026-12-16
 
 Map controls and per-file DXF layers are below the viewer, including in fullscreen. Switch between the geographic map and a projected DXF drawing. Select the reference CRS when visible drawings use different systems. The optional grid follows zoom and labels X at the top and Y on the right. 3DFACE boundaries are displayed. Layer visibility affects only the preview.

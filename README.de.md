@@ -1,4 +1,4 @@
-# MeasureMap · v26.33.2
+# MeasureMap · v26.34.1
 
 [English](README.md) | **Deutsch**
 
@@ -84,7 +84,7 @@ npm run build
 
 Den gesamten Inhalt von `dist/` auf einen statischen Webserver kopieren. Unterverzeichnisse sind unterstützt (`base: './'`). Kein Backend und keine Foto-Uploads nötig. Nicht direkt über `file://` öffnen; zum lokalen Prüfen `npm run preview` verwenden.
 
-Die sichtbare Version folgt `Jahr.Push.Iteration`: zweistellige Jahreszahl · laufende Nummer des GitHub-Pushes auf `main` im Jahr · lokale Iteration (Anzeige `v26.33.2`, npm `26.33.2`). Vor jedem Push wird der Push-Zähler erhöht und die Iteration auf 1 gesetzt. Versionen bis v2026.10.1.31 folgten dem früheren Schema `vJahr.Monat.Version.Subversion`.
+Die sichtbare Version folgt `Jahr.Push.Iteration`: zweistellige Jahreszahl · laufende Nummer des GitHub-Pushes auf `main` im Jahr · lokale Iteration (Anzeige `v26.34.1`, npm `26.34.1`). Vor jedem Push wird der Push-Zähler erhöht und die Iteration auf 1 gesetzt. Versionen bis v2026.10.1.31 folgten dem früheren Schema `vJahr.Monat.Version.Subversion`.
 
 ## Arbeitsablauf
 
@@ -190,6 +190,6 @@ Für die Kartenansicht sind zusätzlich zu den 78 projizierten Systemen aus [cat
 
 „Datei prüfen“ lädt die CAD-Laufzeit von jsDelivr. Die DXF bleibt lokal (maximal 25 MB). Duplikate im gleichen Layer und über Layer hinweg sind zur Entfernung vorausgewählt. Entfernte Gruppen und Punkte lassen sich zusätzlich ausschließen. „Bereinigen“ erzeugt eine neue R2018-Modellraumdatei aus allen Layern, auch ausgeblendeten. Blöcke werden zerlegt, Kurven angenähert, Papierlayouts entfallen. Auslassungen im JSON-Bericht prüfen. Für reine Bereinigung die Quelle als Ziel belassen. [Lizenz und Gitterquelle](public/THIRD-PARTY-NOTICES.txt).
 
-## Viewer · 26.33.2 · 2026-12-16
+## Viewer · 26.34.1 · 2026-12-16
 
 Kartenschalter und aufklappbare DXF-Layer stehen unter dem Viewer, auch im Vollbild. „Plan“ zeigt die DXF im gewählten Bezugssystem. Bei mehreren sichtbaren Systemen lässt sich das Raster-CRS auswählen. Das zuschaltbare Raster zeigt X oben und Y rechts. Der Abstand folgt dem Zoom. 3DFACE-Umrisse werden dargestellt. Ausgeblendete Layer bleiben im Export enthalten.
