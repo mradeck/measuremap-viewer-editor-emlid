@@ -84,3 +84,4 @@
 .dxf-document-heading strong{min-width:0;flex:1}
 .viewer-drawing{width:100%;display:flex;align-items:flex-start;gap:6px;min-width:0}
 .viewer-drawing summary{padding:4px 0}
+.cad-head>span{min-width:14ch;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}

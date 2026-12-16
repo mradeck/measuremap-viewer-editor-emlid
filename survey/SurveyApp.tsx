@@ -57,14 +57,15 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
   const [showDxf,setShowDxf]=useState(true),[labels,setLabels]=useState(false),[showPoints,setShowPoints]=useState(true);
   const [plan,setPlan]=useState(false),[grid,setGrid]=useState(true),[osm,setOsm]=useState(true),[baseOpacity,setBaseOpacity]=useState(1);
   const [preferredCrs,setPreferredCrs]=useState('');
-  const activeDocs=drawings.filter(d=>d.visible&&d.crs!=="LOCAL");
-  const gridOptions=[...new Set(activeDocs.map(d=>d.crs))];
+  // Keep the viewer and its reference grid mounted when every overlay is hidden.
+  const mappedDocs=drawings.filter(d=>d.crs!=="LOCAL");
+  const gridOptions=[...new Set(mappedDocs.map(d=>d.crs))];
   const gridCrs=gridOptions.includes(preferredCrs)?preferredCrs:gridOptions[0]||points.find(p=>CRS_OPTIONS.includes(p.crs))?.crs||'EPSG:4326';
-  const inPlan=plan&&!!drawing&&!!activeDocs.length;
+  const inPlan=plan&&!!drawing&&!!mappedDocs.length;
   const [alkis,setAlkis]=useState(false),[style,setStyle]=useState<keyof typeof ALKIS_STYLES>('farbe'),[opacity,setOpacity]=useState(.75);
   const [fit,setFit]=useState(0),[placing,setPlacing]=useState(false),[busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[error,setError]=useState(''),[filter,setFilter]=useState('all'),[search,setSearch]=useState(''),[help,setHelp]=useState(false);
   const [csvName,setCsvName]=useState(''),[manualLat,setManualLat]=useState(''),[manualLon,setManualLon]=useState(''),[manualAlt,setManualAlt]=useState('');
-  useEffect(()=>{if(placing||editArea||editDji||imageView||!activeDocs.length)setPlan(false)},[placing,editArea,editDji,imageView,activeDocs.length]);
+  useEffect(()=>{if(placing||editArea||editDji||imageView||!mappedDocs.length)setPlan(false)},[placing,editArea,editDji,imageView,mappedDocs.length]);
   const gallery=useRef<HTMLDivElement>(null);
   const filesInput=useRef<HTMLInputElement>(null),folderInput=useRef<HTMLInputElement>(null),allPhotos=useRef<Photo[]>([]);allPhotos.current=photos;
   useEffect(()=>()=>{allPhotos.current.forEach(p=>URL.revokeObjectURL(p.url));},[]);
@@ -228,10 +229,10 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
         <div className="privacy-note"><LocateFixed size={16}/><p>{t("Fotos und Messdaten bleiben auf diesem Gerät. Die Karte lädt OSM- und optionale ALKIS-Kacheln.")}</p></div>
       </aside>
       <section ref={viewerFullscreen.ref} className={`map-panel ${viewerFullscreen.expanded?'viewer-expanded':''}`}><div className="map-toolbar"><div><span className="status-dot"/> {t("Positionsübersicht ")}<small>{assigned} {t("mit Messpunkt · ")}{without} {t("ohne Position")}</small></div><div className="map-toolbar-actions"><button className="icon-button" aria-label={t(viewerFullscreen.active?'Vollbild verlassen':'Karte / Foto im Vollbild')} title={t(viewerFullscreen.active?'Vollbild verlassen':'Karte / Foto im Vollbild')} aria-pressed={viewerFullscreen.active} onClick={()=>void viewerFullscreen.toggle()}>{viewerFullscreen.active?<Minimize size={18}/>:<Maximize size={18}/>}</button>{!!mission?.rings.length&&<button className={`quiet-button ${editArea?'dji-edit-active':''}`} aria-pressed={editArea} onClick={()=>{setEditArea(v=>!v);setEditDji(false);}}>{language==='de'?(editArea?'Umriss fertig':'Umriss bearbeiten'):(editArea?'Finish boundary':'Edit boundary')}</button>}<button className="icon-button" aria-label={t(showPhotos?"Foto-Thumbnails ausblenden":"Foto-Thumbnails einblenden")} title={t(showPhotos?"Foto-Thumbnails ausblenden":"Foto-Thumbnails einblenden")} aria-pressed={!showPhotos} onClick={()=>{setShowPhotos(old=>!old);setDockPreview(null);}}>{showPhotos?<Eye size={18}/>:<EyeOff size={18}/>}</button><button className="quiet-button" onClick={()=>setFit(n=>n+1)}><LocateFixed size={15}/> {t("Alles zeigen")}</button></div></div>
-        {!!activeDocs.length&&<div className="cad-head">
+        {!!mappedDocs.length&&<div className="cad-head">
           <button aria-pressed={inPlan} disabled={placing||editArea||editDji||imageView} onClick={()=>setPlan(true)}><Layers size={15}/>{language==='de'?'Plan':'Drawing'}</button>
           <button aria-pressed={!inPlan} onClick={()=>setPlan(false)}><MapPin size={15}/>{language==='de'?'Karte':'Map'}</button>
-          <strong title={activeDocs.map(d=>d.name).join(', ')}>{activeDocs.map(d=>d.name).join(', ')}</strong>
+          <strong title={mappedDocs.map(d=>d.name).join(', ')}>{mappedDocs.map(d=>d.name).join(', ')}</strong>
           {gridOptions.length>1?<select aria-label="Raster-CRS" value={gridCrs} onChange={e=>setPreferredCrs(e.target.value)}>{gridOptions.map(c=><option key={c}>{c}</option>)}</select>:<code>{gridCrs}</code>}
           <span>{t('{count} Elemente',{count:showDxf?drawing?.features.filter(f=>labels||f.kind!=='text').length||0:0})}</span>
         </div>}
