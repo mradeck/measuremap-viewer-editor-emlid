@@ -1,4 +1,4 @@
-# MeasureMap · v26.36.2
+# MeasureMap · v26.36.3
 
 [English](README.md) | **Deutsch**
 
@@ -84,7 +84,7 @@ npm run build
 
 Den gesamten Inhalt von `dist/` auf einen statischen Webserver kopieren. Unterverzeichnisse sind unterstützt (`base: './'`). Kein Backend und keine Foto-Uploads nötig. Nicht direkt über `file://` öffnen; zum lokalen Prüfen `npm run preview` verwenden.
 
-Die sichtbare Version folgt `Jahr.Push.Iteration`: zweistellige Jahreszahl · laufende Nummer des GitHub-Pushes auf `main` im Jahr · lokale Iteration (Anzeige `v26.36.2`, npm `26.36.2`). Vor jedem Push wird der Push-Zähler erhöht und die Iteration auf 1 gesetzt. Versionen bis v2026.10.1.31 folgten dem früheren Schema `vJahr.Monat.Version.Subversion`.
+Die sichtbare Version folgt `Jahr.Push.Iteration`: zweistellige Jahreszahl · laufende Nummer des GitHub-Pushes auf `main` im Jahr · lokale Iteration (Anzeige `v26.36.3`, npm `26.36.3`). Vor jedem Push wird der Push-Zähler erhöht und die Iteration auf 1 gesetzt. Versionen bis v2026.10.1.31 folgten dem früheren Schema `vJahr.Monat.Version.Subversion`.
 
 ## Arbeitsablauf
 
@@ -203,3 +203,11 @@ Bei einer einzelnen Datei mit `lok_KS` im Namen öffnet sich die Zuordnung autom
 - **3D-Helmert** benötigt mindestens drei nicht kollineare XYZ-Paare. Drehung und Maßstab wirken auf alle Achsen.
 
 Der Punktfang liest vorhandene DXF-Höhen. Zielhöhen in Metern mit einheitlichem Höhenbezug eingeben. Kartenklicks liefern nur die Lage. Auch Z = 0 wird in den Höhenmodi transformiert. Unabhängige Kontrollpunkte zählen nicht zum RMS. „Auf Karte übernehmen“ aktualisiert die Ansicht. Für eine dauerhafte Kopie unter „Clean · DXF-Export“ prüfen und bereinigen, dann DXF und JSON-Bericht herunterladen. Das Original bleibt unverändert.
+
+## Mehrere DXFs und Sammelexport
+
+Dateien gleichzeitig oder nacheinander hinzufügen. Das Auge neben jedem Dateinamen steuert die Sichtbarkeit in Plan und Karte. Der Sammelexport verarbeitet alle Layer der gewählten Originale. Die Filter aus dem separaten Clean-Export gelten hier nicht.
+
+Unter „Sammelexport“ mindestens zwei Dateien anhaken, ein gemeinsames Ziel-CRS wählen und „DXFs zusammenführen“ starten. Die Auswahl ist unabhängig von der Sichtbarkeit. Lokale Zeichnungen zuerst über Passpunkte zuordnen. Dateien mit unterschiedlichen Höhenbezügen vorher abgleichen.
+
+Das Ergebnis ist eine R2018-Modellraum-DXF in Metern. Präfixe wie `D01$0$` trennen gleichnamige Layer der Quelldateien. Der JSON-Bericht ordnet Kennungen und Auslassungen den Dateien zu. Es findet keine dateiübergreifende Dublettensuche statt.

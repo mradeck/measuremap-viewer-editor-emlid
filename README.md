@@ -1,4 +1,4 @@
-# MeasureMap · v26.36.2
+# MeasureMap · v26.36.3
 
 **English** | [Deutsch](README.de.md)
 
@@ -84,7 +84,7 @@ npm run build
 
 Copy the entire contents of `dist/` to a static web server. Subdirectory hosting is supported (`base: './'`). No backend or photo uploads are required. Do not open the app directly through `file://`; use `npm run preview` for local testing.
 
-The displayed version follows `Year.Push.Iteration`: two-digit year · running number of the GitHub push to `main` in that year · local iteration (shown as `v26.36.2`, npm `26.36.2`). Before each push the push counter is increased and the iteration reset to 1. Versions up to v2026.10.1.31 used the former scheme `vYear.Month.Version.Subversion`.
+The displayed version follows `Year.Push.Iteration`: two-digit year · running number of the GitHub push to `main` in that year · local iteration (shown as `v26.36.3`, npm `26.36.3`). Before each push the push counter is increased and the iteration reset to 1. Versions up to v2026.10.1.31 used the former scheme `vYear.Month.Version.Subversion`.
 
 ## Workflow
 
@@ -274,3 +274,11 @@ A single drawing with `lok_KS` in its filename opens registration automatically 
 - **3D-Helmert** requires at least three non-collinear XYZ pairs. Rotation and scale affect all axes.
 
 Snapping reads DXF elevations. Enter target heights in metres using a consistent reference. Map clicks provide XY only. Height modes transform zero elevations too. Check points stay outside the fit and RMS. “Apply to map” updates the view. To keep the result, inspect and clean under “Clean · DXF-Export”, then download the DXF and JSON report. The original stays unchanged.
+
+## Multiple drawings and merged export
+
+Add DXFs together or one at a time. The eye beside each filename toggles visibility in drawing and map views. Merging uses every layer of the selected originals. Individual Clean filters do not apply.
+
+Open “Merge DXFs”, tick at least two files, choose a common target CRS and select “Merge drawings”. Visibility does not determine export selection. Register local drawings first. Check that height references agree before merging.
+
+The result is an R2018 model-space DXF in metres. Prefixes such as `D01$0$` separate layers with identical names. The JSON report lists the corresponding filenames and omissions. There is no cross-file deduplication.

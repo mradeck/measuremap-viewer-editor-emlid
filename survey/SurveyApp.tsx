@@ -1,5 +1,6 @@
 import {CadPlan,CadLayers} from './CadPlan';
-import {prepareCrs,crsLabel,inferDrawingCrs} from './crs';
+import {DxfMerge,DrawingEye} from "./DxfMerge";
+import {systems,systemFor,prepareCrs,crsLabel,inferDrawingCrs} from './crs';
 import {CadExport} from './CadExport';
 import {translate as t} from '../ui/translations';
 import React,{useState,useRef,useEffect,useMemo} from 'react';
@@ -204,7 +205,19 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
         <div className="source-row"><ImageIcon size={18}/><div><strong>{ortho?.name||t("Orthofoto · GeoTIFF")}</strong><small>{ortho?`${ortho.width} × ${ortho.height} · ${ortho.crs}`:t("Georeferenziertes TIFF hinzufügen")}</small></div><span className={`source-dot ${ortho?'loaded':''}`}/></div>
         <div className="divider"/><div className="panel-title"><span>{t("Kartenebenen")}</span><span className="step">02</span></div>
         <label className="field-label">{t("DXF-CRS für neue Dateien")}<select aria-label={t("DXF-CRS für neue Dateien")} value={crs} onChange={e=>setCrs(e.target.value)}><option value="auto">{language==="de"?"Automatisch erkennen":"Detect automatically"}</option><option value="LOCAL">{localLabel}</option>{CRS_OPTIONS.map(c=><option value={c} key={c}>{crsLabel(c)}</option>)}</select></label>
-        {!!drawings.length&&<><div className="dxf-documents">{drawings.map(doc=><section key={doc.id} className="dxf-document"><div className="dxf-document-heading"><label><input type="checkbox" aria-label={t('DXF anzeigen: {name}',{name:doc.name})} checked={doc.visible} onChange={e=>setDrawings(old=>old.map(d=>d.id===doc.id?{...d,visible:e.target.checked}:d))}/><strong title={doc.name}>{doc.name}</strong></label><button className="quiet-button" aria-label={t('DXF entfernen: {name}',{name:doc.name})} title={t('DXF entfernen: {name}',{name:doc.name})} onClick={()=>setDrawings(old=>old.filter(d=>d.id!==doc.id))}><X size={14}/></button></div><select aria-label={t('DXF-Koordinatensystem: {name}',{name:doc.name})} value={doc.registration?"LOCAL":doc.crs} onChange={e=>changeDrawingCrs(doc.id,e.target.value)}><option value="LOCAL">{localLabel}</option>{CRS_OPTIONS.map(c=><option value={c} key={c}>{crsLabel(c)}</option>)}</select>
+        {drawings.length>1&&<DxfMerge
+          revision={drawings.map(d=>d.id+d.crs+d.registrationRevision).join('|')}
+          de={language==="de"}
+          targets={systems.map(s=>({key:s.key,label:crsLabel(s.id)}))}
+          items={drawings.map(d=>{
+            const key=systemFor(d.crs)?.key;
+            return {id:d.id,name:d.name,file:d.original!,crs:d.crs,
+              source:d.registration?'local':key??'',
+              registeredTarget:d.registration?key:undefined,
+              options:d.registration?{registration:{...d.registration,targetCRS:d.crs}}:undefined,
+              problem:!key?(language==='de'?'Passpunkte oder projiziertes CRS erforderlich':'Control points or projected CRS required'):undefined};
+          })}/>}
+        {!!drawings.length&&<><div className="dxf-documents">{drawings.map(doc=><section key={doc.id} className="dxf-document"><div className="dxf-document-heading"><DrawingEye visible={doc.visible} name={doc.name} de={language==='de'} toggle={()=>setDrawings(old=>old.map(d=>d.id===doc.id?{...d,visible:!d.visible}:d))}/><strong title={doc.name}>{doc.name}</strong><button className="quiet-button" aria-label={t('DXF entfernen: {name}',{name:doc.name})} title={t('DXF entfernen: {name}',{name:doc.name})} onClick={()=>setDrawings(old=>old.filter(d=>d.id!==doc.id))}><X size={14}/></button></div><select aria-label={t('DXF-Koordinatensystem: {name}',{name:doc.name})} value={doc.registration?"LOCAL":doc.crs} onChange={e=>changeDrawingCrs(doc.id,e.target.value)}><option value="LOCAL">{localLabel}</option>{CRS_OPTIONS.map(c=><option value={c} key={c}>{crsLabel(c)}</option>)}</select>
         <button className="secondary-button register-dxf" onClick={()=>setRegisterId(doc.id)}>{doc.registration?(language==='de'?'Passpunkte bearbeiten':'Edit control points'):(language==='de'?'Über Passpunkte georeferenzieren':'Georeference with control points')}</button>
         {doc.registration&&<small>{doc.registration.mode==='spatial'?'3D-Helmert':doc.registration.mode==='offset'?(language==='de'?'2D + Höhenversatz':'2D + height offset'):'2D'} → {doc.crs}<br/>RMS XY {doc.registration.rms.toFixed(3)} m{doc.registration.heightRms!=null&&<> · RMS Z {doc.registration.heightRms.toFixed(3)} m</>}</small>}
         {doc.crs==='LOCAL'?<small>{language==='de'?'Erst nach der Zuordnung auf der Karte sichtbar.':'Match control points to display on the map.'}</small>:doc.suggested&&<small>{language==='de'?'Vorschlag prüfen · UTM-Zone und DB_REF sind aus Zahlen allein nicht eindeutig. Lokale Systeme brauchen Passpunkte.':'Check suggestion · coordinates alone cannot identify UTM zone or DB_REF. Local systems need control points.'}</small>}

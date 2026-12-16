@@ -58,6 +58,47 @@ self.onmessage = async ({ data }) => {
     }
     result = undefined;
     const py = await init();
+    if (data.type === "merge") {
+      const code = await fetch("./merge.py");
+      if (!code.ok) throw new Error("Missing merge module");
+      py.runPython(await code.text());
+      py.globals.set("merge_target", data.target);
+      py.runPython("merger = DrawingMerge(merge_target)");
+      for (const { file, grid, ...item } of data.items) {
+        try {
+          postMessage({ type: "progress", name: item.name });
+          if (file.size > 25 * 1024 * 1024) throw new Error("DXF limit: 25 MB");
+          py.FS.writeFile(
+            "/part.dxf",
+            new Uint8Array(await file.arrayBuffer()),
+          );
+          if (grid) {
+            if (grid.size > 256 * 1024 * 1024)
+              throw new Error("Grid limit: 256 MB");
+            py.FS.writeFile(
+              "/merge.gsb",
+              new Uint8Array(await grid.arrayBuffer()),
+            );
+          }
+          py.globals.set("merge_grid", grid ? "/merge.gsb" : "/BETA2007.gsb");
+          py.globals.set("merge_item", JSON.stringify(item));
+          py.runPython(
+            'merger.add("/part.dxf",json.loads(merge_item),merge_grid)\nimport gc\ngc.collect()',
+          );
+          py.FS.unlink("/part.dxf");
+          if (grid) py.FS.unlink("/merge.gsb");
+        } catch (e) {
+          throw new Error(item.name + " · " + e.message);
+        }
+      }
+      const report = JSON.parse(
+        py.runPython(
+          "merged, summary = merger.finish()\njson.dumps(summary, allow_nan=False)",
+        ),
+      );
+      postMessage({ type: "merged", output: py.globals.get("merged"), report });
+      return;
+    }
     if (data.type === "inspect" || data.type === "reinspect") {
       status("inspecting");
       if (data.type === "inspect") {
@@ -78,7 +119,7 @@ self.onmessage = async ({ data }) => {
         const preview = py.runPython(
           'json.dumps(source_preview(_source, inspect_document(_source, _audit, cluster_distance, direction), "/BETA2007.gsb"), allow_nan=False)',
         );
-        postMessage({type: "preview", preview: JSON.parse(preview)});
+        postMessage({ type: "preview", preview: JSON.parse(preview) });
         return;
       }
       const inventory = JSON.parse(

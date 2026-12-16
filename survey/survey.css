@@ -81,3 +81,6 @@
 .viewer-layers i{width:10px;height:10px;flex-shrink:0}
 @media(max-width:600px){.cad-head strong{flex-basis:100%;order:3}.viewer-controls{padding:10px;gap:10px 14px}}
 .dxf-document .register-dxf{width:100%;white-space:normal;overflow-wrap:anywhere;margin:5px 0 8px;line-height:1.45}
+.dxf-document-heading strong{min-width:0;flex:1}
+.viewer-drawing{width:100%;display:flex;align-items:flex-start;gap:6px;min-width:0}
+.viewer-drawing summary{padding:4px 0}

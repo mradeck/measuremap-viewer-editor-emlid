@@ -1,3 +1,4 @@
+import { DrawingEye } from './DxfMerge';
 import React, { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
 import proj4 from 'proj4';
@@ -165,40 +166,54 @@ export function CadLayers({
   return (
     <>
       {docs.map((doc, i) => (
-        <details key={doc.id} className="viewer-layers">
-          <summary>
-            {language === 'de' ? 'DXF-Layer' : 'DXF layers'} ·{' '}
-            {layers[i].length} {docs.length > 1 && ' · ' + doc.name}
-          </summary>
-          <div className="dxf-layers">
-            {layers[i].map(([layer, color]) => (
-              <label key={layer}>
-                <input
-                  type="checkbox"
-                  aria-label={doc.name + ' · ' + layer}
-                  checked={!doc.hiddenLayers.includes(layer)}
-                  onChange={(e) => {
-                    const checked = e.currentTarget.checked;
-                    update((old) =>
-                      old.map((d) =>
-                        d.id === doc.id
-                          ? {
-                              ...d,
-                              hiddenLayers: checked
-                                ? d.hiddenLayers.filter((l) => l !== layer)
-                                : [...d.hiddenLayers, layer],
-                            }
-                          : d,
-                      ),
-                    );
-                  }}
-                />
-                <i className="dxf-color" style={{ background: color }} />
-                {layer}
-              </label>
-            ))}
-          </div>
-        </details>
+        <div className="viewer-drawing" key={doc.id}>
+          <DrawingEye
+            visible={doc.visible}
+            name={doc.name}
+            de={language === 'de'}
+            toggle={() =>
+              update((old) =>
+                old.map((d) =>
+                  d.id === doc.id ? { ...d, visible: !d.visible } : d,
+                ),
+              )
+            }
+          />
+          <details className="viewer-layers">
+            <summary>
+              {language === 'de' ? 'DXF-Layer' : 'DXF layers'} ·{' '}
+              {layers[i].length} {docs.length > 1 && ' · ' + doc.name}
+            </summary>
+            <div className="dxf-layers">
+              {layers[i].map(([layer, color]) => (
+                <label key={layer}>
+                  <input
+                    type="checkbox"
+                    aria-label={doc.name + ' · ' + layer}
+                    checked={!doc.hiddenLayers.includes(layer)}
+                    onChange={(e) => {
+                      const checked = e.currentTarget.checked;
+                      update((old) =>
+                        old.map((d) =>
+                          d.id === doc.id
+                            ? {
+                                ...d,
+                                hiddenLayers: checked
+                                  ? d.hiddenLayers.filter((l) => l !== layer)
+                                  : [...d.hiddenLayers, layer],
+                              }
+                            : d,
+                        ),
+                      );
+                    }}
+                  />
+                  <i className="dxf-color" style={{ background: color }} />
+                  {layer}
+                </label>
+              ))}
+            </div>
+          </details>
+        </div>
       ))}
     </>
   );

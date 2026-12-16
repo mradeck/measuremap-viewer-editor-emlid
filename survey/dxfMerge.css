@@ -1,0 +1,85 @@
+button.drawing-eye {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 5px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--s-mint, var(--accent, #1970ca));
+  cursor: pointer;
+}
+button.drawing-eye[aria-pressed="false"] {
+  color: inherit;
+  opacity: 0.65;
+}
+button.drawing-eye:hover {
+  background: var(--s-inset, var(--soft));
+}
+.dxf-merge {
+  min-width: 0;
+  margin: 12px 0;
+  padding: 10px;
+  border: 1px solid var(--s-border, var(--border));
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.dxf-merge summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.dxf-merge p {
+  margin: 8px 0;
+  font-size: 11px;
+}
+.dxf-merge fieldset {
+  min-width: 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+.dxf-merge .merge-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 9px 0;
+}
+.dxf-merge .merge-entry input {
+  margin-top: 3px;
+  flex: none;
+}
+.dxf-merge small {
+  display: block;
+  color: var(--s-muted, var(--muted));
+  margin: 3px 0;
+}
+.dxf-merge button,
+.dxf-merge select {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  cursor: pointer;
+  padding: 7px;
+  border-radius: 6px;
+  border: 1px solid var(--s-border, var(--border));
+  background: var(--s-inset, var(--soft));
+  color: inherit;
+  margin: 6px 0;
+  font-size: 12px;
+}
+.dxf-merge [role="alert"] {
+  color: var(--s-err, var(--err));
+  white-space: pre-wrap;
+}
+.dxf-merge button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.dxf-merge .merge-result {
+  margin-top: 10px;
+}
