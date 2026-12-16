@@ -185,6 +185,10 @@ def source_preview(source, inventory, grid):
                 pts = [e.dxf.start, e.dxf.end]
             elif typ in ("3DFACE","SOLID","TRACE"):
                 pts = list(e.wcs_vertices(close=True))
+            elif typ == "POLYLINE" and e.is_3d_polyline:
+                pts = list(islice(e.points(), remaining+1))
+                if pts and e.is_closed:
+                    pts.append(pts[0])
             elif typ in ("LWPOLYLINE","POLYLINE","ARC","CIRCLE","ELLIPSE","SPLINE"):
                 pts = list(islice(path.make_path(e).flattening(.005, segments=8),remaining+1))
             else:
@@ -199,9 +203,10 @@ def source_preview(source, inventory, grid):
                 mapped = [geo.transform(p.x,p.y) for p in pts]
                 if not all(math.isfinite(x+y) and abs(y)<=85 and abs(x)<=180 for x,y in mapped):
                     mapped = []
-            metadata.append({**{k:row[k] for k in ("id","layer","handle","type")},
+            spatial = (typ == "POLYLINE" and e.is_3d_polyline) or (typ == "LINE" and any(p.z for p in pts))
+            metadata.append({"spatial": spatial,**{k:row[k] for k in ("id","layer","handle","type")},
                              "color":preview_color(source,e),"text":label,
-                             **({"heights":[p.z for p in pts]} if key == "local" else {})})
+                             **({"heights":[p.z for p in pts]} if key == "local" or spatial else {})})
             drawing.append([[p.x,p.y] for p in pts])
             geographic.append(mapped)
         except Exception:

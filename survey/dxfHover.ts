@@ -1,3 +1,4 @@
+import { segmentHeight } from "./dxfMetrics";
 import L from "leaflet";
 import "./dxfHover.css";
 
@@ -7,12 +8,14 @@ export type DxfInfo = {
   handle?: string;
   file?: string;
   length?: number;
+  length3d?: number;
+  heights?: number[];
   area?: number;
   approximate?: boolean;
   height?: number;
 };
 type Item = DxfInfo & { coords: L.LatLngTuple[] };
-type Segment = { a: L.Point; b: L.Point; item: Item };
+type Segment = { a: L.Point; b: L.Point; item: Item; end: number };
 const radius = 7,
   cell = 48;
 
@@ -26,6 +29,7 @@ function describe(box: HTMLElement, f: Item, de: boolean) {
     const el = document.createElement(tag);
     el.textContent = text;
     box.append(el);
+    return el;
   }
   row("Layer · " + f.layer, "strong");
   row(
@@ -42,15 +46,25 @@ function describe(box: HTMLElement, f: Item, de: boolean) {
         : de
           ? "Länge"
           : "Length") +
-        " · " +
+        (f.length3d != null ? " XY · " : " · ") +
         approx +
         fmt.format(f.length) +
+        " m",
+    );
+  if (f.length3d != null)
+    row(
+      (de ? "3D-Länge" : "3D length") +
+        " · " +
+        approx +
+        fmt.format(f.length3d) +
         " m",
     );
   if (f.area != null)
     row((de ? "Fläche" : "Area") + " · " + approx + fmt.format(f.area) + " m²");
   if (f.height != null) row("Z · " + fmt.format(f.height) + " m");
+  const zRow = f.length3d != null ? row("") : null;
   if (f.file) row(f.file, "small");
+  return zRow;
 }
 
 // Index only on-screen segments, in CSS pixels. Leave all map clicks and drags untouched.
@@ -65,6 +79,11 @@ export function dxfHover(map: L.Map, items: Item[], de: boolean) {
     index: Map<number, Segment[]> | undefined,
     columns = 0;
   const long: Segment[] = [];
+  let zRow: HTMLElement | null = null;
+  const zFmt = new Intl.NumberFormat(de ? "de-DE" : "en-US", {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  });
   function build() {
     const size = map.getSize();
     columns = Math.ceil(size.x / cell) + 1;
@@ -72,8 +91,10 @@ export function dxfHover(map: L.Map, items: Item[], de: boolean) {
     long.length = 0;
     for (const item of items) {
       let prev: L.Point | undefined;
-      for (const coord of item.coords) {
-        const b = map.latLngToContainerPoint(coord),
+      for (const [end, coord] of item.coords.entries()) {
+        const b = map.layerPointToContainerPoint(
+            map.project(coord).subtract(map.getPixelOrigin()),
+          ),
           a = prev ?? b;
         prev = b;
         if (a === b && item.coords.length > 1) continue;
@@ -94,7 +115,7 @@ export function dxfHover(map: L.Map, items: Item[], de: boolean) {
           Math.floor((Math.max(a.y, b.y) + radius) / cell),
         );
         if (left > right || top > bottom) continue;
-        const seg = { a, b, item };
+        const seg = { a, b, item, end };
         if ((right - left + 1) * (bottom - top + 1) > 64) {
           long.push(seg);
           continue;
@@ -130,21 +151,36 @@ export function dxfHover(map: L.Map, items: Item[], de: boolean) {
     const bin = index.get(
       Math.floor(p.y / cell) * columns + Math.floor(p.x / cell),
     );
-    let nearest: Item | undefined,
+    let hit: Segment | undefined,
       best = radius;
     for (const segments of [long, bin ?? []])
-      for (const { a, b, item } of segments) {
+      for (const segment of segments) {
+        const { a, b } = segment;
         const d = L.LineUtil.pointToSegmentDistance(p, a, b);
         if (d <= best) {
-          nearest = item;
+          hit = segment;
           best = d;
         }
       }
-    if (!nearest) return hide();
+    if (!hit) return hide();
+    const { item: nearest, a, b, end } = hit;
     if (nearest !== active) {
-      describe(box, nearest, de);
+      zRow = describe(box, nearest, de);
       box.hidden = false;
       active = nearest;
+    }
+    if (zRow && nearest.heights && end > 0) {
+      const startZ = nearest.heights[end - 1],
+        endZ = nearest.heights[end];
+      const z = segmentHeight(a, b, p, startZ, endZ);
+      const value =
+        z == null
+          ? zFmt.format(Math.min(startZ, endZ)) +
+            " – " +
+            zFmt.format(Math.max(startZ, endZ))
+          : zFmt.format(z);
+      zRow.textContent =
+        (de ? "Höhe (Z)" : "Elevation (Z)") + " · " + value + " m";
     }
     const pos = (n: number, extent: number, total: number) =>
       Math.max(4, n + extent + 22 <= total ? n + 15 : n - extent - 15);

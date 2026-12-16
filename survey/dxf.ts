@@ -1,5 +1,5 @@
 import type {DxfInfo} from './dxfHover';
-import {dxfMetrics} from './dxfMetrics';
+import {dxfMetrics,spatialMetrics} from './dxfMetrics';
 import proj4 from 'proj4';
 import type {Fit} from './controlPoints';
 import {translate as t} from '../ui/translations';
@@ -55,7 +55,7 @@ export function parseDrawing(text:string,name:string,crs:string):Drawing {
     } else if(['LINE','LWPOLYLINE','POLYLINE'].includes(type)) {
       const vertices=entity.vertices || [];
       if(vertices.length<2)continue;
-      const expanded:{x:number;y:number}[]=[];
+      const expanded:{x:number;y:number;z?:number}[]=[];
       const edgeCount=entity.shape?vertices.length:vertices.length-1;
       for(let i=0;i<edgeCount;i++) {
         const a=vertices[i], b=vertices[(i+1)%vertices.length];expanded.push(a);
@@ -68,7 +68,11 @@ export function parseDrawing(text:string,name:string,crs:string):Drawing {
         }
       }
       expanded.push(entity.shape?vertices[0]:vertices[vertices.length-1]);
-      features.push({...info,kind:'line',coords:expanded.map(project),...dxfMetrics(xy),approximate:geographic||vertices.some((v:{bulge?:number})=>v.bulge)});
+      const coords=expanded.map(project);
+      const spatial=entity.is3dPolyline || (type==='LINE' && expanded.some(p=>p.z));
+      features.push({...info,kind:'line',coords,...dxfMetrics(xy),
+        ...(spatial?spatialMetrics(xy,expanded.map(p=>p.z??0)):{}),
+        approximate:geographic||vertices.some((v:{bulge?:number})=>v.bulge)});
     } else if(type==='CIRCLE' || type==='ARC') {
       const start=type==='ARC'?entity.startAngle:0, end=type==='ARC'?entity.endAngle:Math.PI*2;
       const sweep=end>start?end-start:end-start+Math.PI*2;

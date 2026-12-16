@@ -1,5 +1,5 @@
-import { dxfMetrics } from './dxfMetrics';
-import { applyFit, type Fit, type XY } from './controlPoints';
+import { dxfMetrics, spatialMetrics } from './dxfMetrics';
+import { transformPoint, type Fit, type XY } from './controlPoints';
 import { projectToLatLon } from './model';
 import type { DrawingFeature } from './dxf';
 
@@ -7,6 +7,7 @@ export type Preview = {
   preview: XY[][];
   previewMeta: {
     type: string;
+    spatial?: boolean;
     handle?: string;
     layer: string;
     color: string | null;
@@ -31,7 +32,7 @@ export function registeredFeatures(
       const z = meta.heights[j];
       if (fit.mode === 'spatial' && !Number.isFinite(z))
         throw new Error('DXF · Z fehlt / missing Z');
-      return applyFit(fit, p, z);
+      return transformPoint(fit, p, z);
     });
     return {
       layer: meta.layer,
@@ -39,7 +40,17 @@ export function registeredFeatures(
       handle: meta.handle,
       file,
       ...(transformed.length > 1 ? dxfMetrics(transformed) : {}),
-      approximate: !['LINE', '3DFACE', 'SOLID', 'TRACE'].includes(meta.type),
+      ...(meta.spatial ||
+      (fit.mode === 'spatial' &&
+        ['LINE', 'LWPOLYLINE', 'POLYLINE'].includes(meta.type))
+        ? spatialMetrics(
+            transformed,
+            transformed.map((p) => p[2]),
+          )
+        : {}),
+      approximate:
+        !meta.spatial &&
+        !['LINE', '3DFACE', 'SOLID', 'TRACE'].includes(meta.type),
       color: meta.color ?? 'var(--s-text)',
       kind:
         meta.text != null

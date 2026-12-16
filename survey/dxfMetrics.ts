@@ -24,3 +24,48 @@ export function dxfMetrics(points: readonly (readonly number[])[]): {
 
   return closed ? { length, area: Math.abs(twiceArea) / 2 } : { length };
 }
+
+// Sum individual sloping segments. A rise followed by a fall cannot be
+// represented by the difference in elevation between the two endpoints.
+export function spatialMetrics(
+  points: readonly (readonly number[])[],
+  heights?: number[],
+) {
+  if (
+    !heights ||
+    points.length < 2 ||
+    heights.length !== points.length ||
+    !heights.every(Number.isFinite)
+  )
+    return {};
+  let length3d = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1],
+      b = points[i];
+    length3d += Math.hypot(
+      b[0] - a[0],
+      b[1] - a[1],
+      heights[i] - heights[i - 1],
+    );
+  }
+  return { length3d, heights };
+}
+
+type Point = { x: number; y: number };
+export function segmentHeight(
+  a: Point,
+  b: Point,
+  p: Point,
+  z0: number,
+  z1: number,
+) {
+  const dx = b.x - a.x,
+    dy = b.y - a.y,
+    den = dx * dx + dy * dy;
+  if (!den) return z0 === z1 ? z0 : null;
+  const t = Math.max(
+    0,
+    Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / den),
+  );
+  return z0 + t * (z1 - z0);
+}
