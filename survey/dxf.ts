@@ -1,8 +1,11 @@
+import type {DxfInfo} from './dxfHover';
+import {dxfMetrics} from './dxfMetrics';
+import proj4 from 'proj4';
 import type {Fit} from './controlPoints';
 import {translate as t} from '../ui/translations';
 import DxfParser from 'dxf-parser';
 import {projectToLatLon} from './model';
-export interface DrawingFeature {color:string;layer:string; kind:'line'|'point'|'text'; coords:[number,number][]; text?:string}
+export interface DrawingFeature extends DxfInfo {color:string; kind:'line'|'point'|'text'; coords:[number,number][]; text?:string}
 export interface Drawing {name:string; features:DrawingFeature[]; unsupported:string[]; crs:string}
 export interface DrawingDocument extends Drawing {id:string;source:string;original?:File;registration?:Fit;registrationRevision?:number;suggested?:boolean;visible:boolean;hiddenLayers:string[]}
 export function visibleDrawing(documents:DrawingDocument[]):Drawing|null {
@@ -19,6 +22,7 @@ function trueColors(text:string){
 }
 export function parseDrawing(text:string,name:string,crs:string):Drawing {
   if(crs==='LOCAL')return {name,crs,features:[],unsupported:[]};
+  const geographic=['EPSG:4258','EPSG:4326','EPSG:5681'].includes(crs);
   const drawing=new DxfParser().parseSync(text);
   if(!drawing) throw new Error(t("DXF konnte nicht gelesen werden."));
   const trueColor=trueColors(text),layerTable=drawing.tables?.layer?.layers||{};
@@ -33,15 +37,21 @@ export function parseDrawing(text:string,name:string,crs:string):Drawing {
     const auto=entityTrue===undefined&&(inherited?layerRgb===undefined&&(layerInfo?.colorIndex===7||rgb===undefined):Math.abs(entity.colorIndex)===7);
     const color=auto?'var(--s-text)':`#${Number(rgb??0xffffff).toString(16).padStart(6,'0')}`;
 
-    const project=(p:{x:number;y:number})=>projectToLatLon(p.x,p.y,crs);
-    if(type==='POINT') features.push({color,layer,kind:'point',coords:[project(entity.position)]});
+    const info={type,layer,color,handle:entity.handle,file:name};
+    const xy:number[][]=[];
+    const project=(p:{x:number;y:number})=>{
+      const ll=projectToLatLon(p.x,p.y,crs);
+      xy.push(geographic?proj4('EPSG:4326','EPSG:25832',[ll[1],ll[0]]):[p.x,p.y]);
+      return ll;
+    };
+    if(type==='POINT') features.push({...info,height:entity.position.z,kind:'point',coords:[project(entity.position)]});
     else if(type==='TEXT' || type==='MTEXT') {
       const p=entity.position||entity.startPoint;
-      if(p) features.push({color,layer,kind:'text',coords:[project(p)],text:(entity.text||'').replace(/\\P/g,' ').replace(/\\[^;]+;/g,'').replace(/[{}]/g,'')});
+      if(p) features.push({...info,kind:'text',coords:[project(p)],text:(entity.text||'').replace(/\\P/g,' ').replace(/\\[^;]+;/g,'').replace(/[{}]/g,'')});
     } else if(type==='3DFACE'){
       // dxf-parser may append an empty fifth vertex.
       const vertices=entity.vertices.slice(0,4).filter((v:{x:number;y:number})=>Number.isFinite(v.x)&&Number.isFinite(v.y));
-      if(vertices.length>=3)features.push({color,layer,kind:'line',coords:[...vertices,vertices[0]].map(project)});
+      if(vertices.length>=3)features.push({...info,kind:'line',coords:[...vertices,vertices[0]].map(project),...dxfMetrics(xy),approximate:geographic});
     } else if(['LINE','LWPOLYLINE','POLYLINE'].includes(type)) {
       const vertices=entity.vertices || [];
       if(vertices.length<2)continue;
@@ -58,11 +68,14 @@ export function parseDrawing(text:string,name:string,crs:string):Drawing {
         }
       }
       expanded.push(entity.shape?vertices[0]:vertices[vertices.length-1]);
-      features.push({color,layer,kind:'line',coords:expanded.map(project)});
+      features.push({...info,kind:'line',coords:expanded.map(project),...dxfMetrics(xy),approximate:geographic||vertices.some((v:{bulge?:number})=>v.bulge)});
     } else if(type==='CIRCLE' || type==='ARC') {
       const start=type==='ARC'?entity.startAngle:0, end=type==='ARC'?entity.endAngle:Math.PI*2;
       const sweep=end>start?end-start:end-start+Math.PI*2;
-      features.push({color,layer,kind:'line',coords:Array.from({length:97},(_,i)=>project({x:entity.center.x+entity.radius*Math.cos(start+sweep*i/96),y:entity.center.y+entity.radius*Math.sin(start+sweep*i/96)}))});
+      const coords=Array.from({length:97},(_,i)=>project({x:entity.center.x+entity.radius*Math.cos(start+sweep*i/96),y:entity.center.y+entity.radius*Math.sin(start+sweep*i/96)}));
+      if(type==='CIRCLE')xy[96]=xy[0];
+      const metrics=geographic?dxfMetrics(xy):{length:sweep*entity.radius,area:type==='CIRCLE'?Math.PI*entity.radius**2:undefined};
+      features.push({...info,kind:'line',coords,...metrics,approximate:geographic});
     } else unsupported.add(type);
   }
   if(!features.length)throw new Error(t("Keine unterstützte DXF-Geometrie gefunden."));

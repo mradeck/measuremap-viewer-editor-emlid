@@ -1,3 +1,4 @@
+import { dxfHover } from './dxfHover';
 import { DrawingEye } from './DxfMerge';
 import React, { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
@@ -62,7 +63,7 @@ export function CadPlan({
 }) {
   const host = useRef<HTMLDivElement>(null),
     map = useRef<L.Map | null>(null);
-  const { theme } = usePreferences();
+  const { theme, language } = usePreferences();
   const project = useMemo(() => proj4('EPSG:4326', crs), [crs]);
   const origin = useRef([0, 0]);
   const coordinates = useMemo(() => {
@@ -129,19 +130,26 @@ export function CadPlan({
     if (!show) return;
     const [ox, oy] = origin.current;
     const group = L.layerGroup().addTo(map.current!);
+    const paths = coordinates.map((f) => ({
+      ...f,
+      coords: f.coords.map(([y, x]): [number, number] => [y - oy, x - ox]),
+    }));
     renderCad(
       group,
-      coordinates.map((f) => ({
-        ...f,
-        coords: f.coords.map(([y, x]) => [y - oy, x - ox]),
-      })),
+      paths,
       labels,
       getComputedStyle(host.current!).getPropertyValue('--s-text').trim(),
     );
+    const detach = dxfHover(
+      map.current!,
+      paths.filter((f) => labels || f.kind !== 'text'),
+      language === 'de',
+    );
     return () => {
+      detach();
       group.remove();
     };
-  }, [coordinates, show, labels, theme, fit]);
+  }, [coordinates, show, labels, theme, fit, language]);
   return <div ref={host} className="survey-map cad-plan" />;
 }
 

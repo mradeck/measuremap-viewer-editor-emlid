@@ -1,0 +1,27 @@
+.dxf-hover {
+  position: absolute;
+  z-index: 850;
+  pointer-events: none;
+  max-width: min(290px, calc(100% - 12px));
+  overflow-wrap: anywhere;
+  padding: 10px 13px;
+  border: 1px solid #ffffff36;
+  border-radius: 8px;
+  background: #102239f5;
+  color: #fff;
+  box-shadow: 0 3px 14px #0003;
+  font: 500 13px/1.55 var(--font-ui, system-ui);
+  font-variant-numeric: tabular-nums;
+}
+.dxf-hover strong,
+.dxf-hover small {
+  display: block;
+}
+.dxf-hover small {
+  font-size: 11px;
+  color: #c4d6eb;
+}
+.dxf-hover small + div,
+.dxf-hover div + small {
+  margin-top: 5px;
+}

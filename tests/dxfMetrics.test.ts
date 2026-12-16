@@ -1,0 +1,56 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { dxfMetrics } from '../survey/dxfMetrics';
+
+test('DXF metrics sum only the supplied planar segments', () => {
+  assert.deepEqual(dxfMetrics([]), { length: 0 });
+  assert.deepEqual(dxfMetrics([[1, 2]]), { length: 0 });
+  assert.deepEqual(
+    dxfMetrics([
+      [0, 0, 100],
+      [3, 4, 200],
+      [6, 4, 300],
+    ]),
+    { length: 8 },
+  );
+  assert.deepEqual(
+    dxfMetrics([
+      [0, 0],
+      [3, 0],
+      [3, 4],
+    ]),
+    { length: 7 },
+  );
+  assert.deepEqual(
+    dxfMetrics([
+      [0, 0],
+      [3, 0],
+      [3, 4],
+      [0, 0.000001],
+    ]),
+    { length: 7 + Math.hypot(3, 4 - 0.000001) },
+  );
+  assert.deepEqual(
+    dxfMetrics([
+      [0, 0],
+      [3, 0],
+      [0, 0],
+    ]),
+    { length: 6 },
+  );
+});
+
+test('DXF metrics calculate absolute area for an explicitly closed ring at large coordinates', () => {
+  const x = 696900;
+  const y = 5353800;
+  const ring = [
+    [x, y],
+    [x + 0.25, y],
+    [x + 0.25, y + 0.125],
+    [x, y + 0.125],
+    [x, y],
+  ];
+  const expected = { length: 0.75, area: 0.03125 };
+  assert.deepEqual(dxfMetrics(ring), expected);
+  assert.deepEqual(dxfMetrics([...ring].reverse()), expected);
+});

@@ -95,7 +95,7 @@ export default function RegistrationDialog({
     setBusy(true);
     try {
       await prepareCrs(target);
-      const features = registeredFeatures(data, fit, target);
+      const features = registeredFeatures(data, fit, target, doc.name);
       if (dialog.current?.open)
         apply({
           ...doc,

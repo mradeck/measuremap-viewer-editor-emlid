@@ -1,3 +1,4 @@
+import {dxfHover} from './dxfHover';
 import {coordinateGrid} from './coordinateGrid';
 import {renderCad} from './CadPlan';
 import {translate as t} from '../ui/translations';
@@ -86,8 +87,11 @@ export default function SurveyMap(props:Props) {
   useEffect(()=>{
     const g=cad.current!;g.clearLayers();
     const foreground=getComputedStyle(node.current!).getPropertyValue('--s-text').trim();
-    if(props.showDxf && props.drawing)renderCad(g,props.drawing.features,props.labels,foreground);
-  },[props.drawing,props.showDxf,props.labels,theme]);
+    if(props.showDxf && props.drawing){
+      renderCad(g,props.drawing.features,props.labels,foreground);
+      return dxfHover(map.current!,props.drawing.features.filter(f=>props.labels||f.kind!=='text'),language==='de');
+    }
+  },[props.drawing,props.showDxf,props.labels,theme,language]);
   useEffect(()=>{
     const g=surveyPoints.current!;g.clearLayers();
     if(props.showPoints)for(const p of props.points)L.circleMarker([p.lat,p.lon],{radius:3,color:'#74cfca',weight:1,fillOpacity:.55}).bindTooltip(t('PUNKT {name}',{name:p.name})).addTo(g);
