@@ -1,4 +1,4 @@
-# MeasureMap · v26.33.0
+# MeasureMap · v26.33.1
 
 [English](README.md) | **Deutsch**
 
@@ -84,7 +84,7 @@ npm run build
 
 Den gesamten Inhalt von `dist/` auf einen statischen Webserver kopieren. Unterverzeichnisse sind unterstützt (`base: './'`). Kein Backend und keine Foto-Uploads nötig. Nicht direkt über `file://` öffnen; zum lokalen Prüfen `npm run preview` verwenden.
 
-Die sichtbare Version folgt `Jahr.Push.Iteration`: zweistellige Jahreszahl · laufende Nummer des GitHub-Pushes auf `main` im Jahr · lokale Iteration (Anzeige `v26.33.0`, npm `26.33.0`). Vor jedem Push wird der Push-Zähler erhöht und die Iteration auf 1 gesetzt. Versionen bis v2026.10.1.31 folgten dem früheren Schema `vJahr.Monat.Version.Subversion`.
+Die sichtbare Version folgt `Jahr.Push.Iteration`: zweistellige Jahreszahl · laufende Nummer des GitHub-Pushes auf `main` im Jahr · lokale Iteration (Anzeige `v26.33.1`, npm `26.33.1`). Vor jedem Push wird der Push-Zähler erhöht und die Iteration auf 1 gesetzt. Versionen bis v2026.10.1.31 folgten dem früheren Schema `vJahr.Monat.Version.Subversion`.
 
 ## Arbeitsablauf
 
@@ -182,7 +182,7 @@ Neutrales Grau/Blau-Farbschema statt des bisherigen Mint-/Petrol-Schemas, hell u
 26.32.2 — Favicon jetzt wie das Markenzeichen der Kopfleiste (helles Interface): gedrehte, abgerundete Raute in Weiß mit blauem Rahmen und dem blauen Scan-Symbol statt des grünen Icons; zusätzlich `favicon-32.png` und `apple-touch-icon.png` (180 px, weißer Grund). Die untere Fußleiste steht ab 1200 px Breite in einer Zeile (Autor links, Links rechts), auf schmalen Bildschirmen bricht sie um. Dafür heißt der Link **Formate & Datenschutz** (voller Titel „Formate, Datenschutz & Google Fotos“ als Tooltip, Dialog unverändert) und die Datenlizenz steht als **dl-de/by-2-0** (voller Name als Tooltip). Funktionen unverändert.
 
 
-## DXF · 26.33.0 · 2026-12-16
+## DXF · 26.33.1 · 2026-12-16
 
 Dateiname und Modellkoordinaten liefern einen Vorschlag. Ohne Zonenhinweis wird bei sechsstelligen UTM-Ostwerten Zone 32 angenommen. GK und DB_REF können gleich aussehen. Lokale Baustellensysteme brauchen Passpunkte. Bei gemischten Systemen die Zeichnung vorab aufteilen.
 

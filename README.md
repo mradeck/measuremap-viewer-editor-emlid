@@ -1,4 +1,4 @@
-# MeasureMap · v26.33.0
+# MeasureMap · v26.33.1
 
 **English** | [Deutsch](README.de.md)
 
@@ -84,7 +84,7 @@ npm run build
 
 Copy the entire contents of `dist/` to a static web server. Subdirectory hosting is supported (`base: './'`). No backend or photo uploads are required. Do not open the app directly through `file://`; use `npm run preview` for local testing.
 
-The displayed version follows `Year.Push.Iteration`: two-digit year · running number of the GitHub push to `main` in that year · local iteration (shown as `v26.33.0`, npm `26.33.0`). Before each push the push counter is increased and the iteration reset to 1. Versions up to v2026.10.1.31 used the former scheme `vYear.Month.Version.Subversion`.
+The displayed version follows `Year.Push.Iteration`: two-digit year · running number of the GitHub push to `main` in that year · local iteration (shown as `v26.33.1`, npm `26.33.1`). Before each push the push counter is increased and the iteration reset to 1. Versions up to v2026.10.1.31 used the former scheme `vYear.Month.Version.Subversion`.
 
 ## Workflow
 
@@ -253,7 +253,7 @@ Neutral gray/blue color scheme replaces the previous mint/teal scheme, in light 
 26.32.2 — Favicon now matches the header brand mark (light interface): rotated rounded diamond in white with a blue border and the blue scan icon instead of the green icon; plus `favicon-32.png` and `apple-touch-icon.png` (180 px, white background). From 1200 px width the bottom footer is a single line (author left, links right); narrow screens still wrap. The link now reads **Formats & privacy** (full title “Formats, privacy & Google Photos” as tooltip, dialog unchanged) and the data licence is shown as **dl-de/by-2-0** (full name as tooltip). Features unchanged.
 
 
-## DXF · 26.33.0 · 2026-12-16
+## DXF · 26.33.1 · 2026-12-16
 
 The filename and model coordinates suggest a source. Six-digit UTM eastings default to zone 32 without a zone hint. GK and DB_REF can share the same range. Local site systems need control points. Split mixed drawings before import.
 
