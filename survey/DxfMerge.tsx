@@ -23,6 +23,7 @@ type Summary = {
     count: number;
     stages: {
       failedSources: number;
+      warnings: { dataflorPoints?: number };
       selectedOmissions: number;
       audit: { errors: number; repairs: number };
     }[];
@@ -208,6 +209,7 @@ export function DxfMerge({
             {result.report.target}
           </strong>
           {result.report.files.map((f) => {
+            const converted = f.stages[0]?.warnings?.dataflorPoints ?? 0;
             const failed = f.stages.reduce((s, r) => s + r.failedSources, 0);
             const skipped = f.stages.reduce(
               (s, r) => s + r.selectedOmissions,
@@ -219,6 +221,8 @@ export function DxfMerge({
             return (
               <small key={f.prefix}>
                 {f.prefix} · {f.name} · {f.count}
+                {converted > 0 &&
+                  " · DATAflor → 3D-POINT × " + converted}
                 {skipped > 0 &&
                   " · " + skipped + t(" abgewählt", " deselected")}
                 {(failed > 0 || repaired) && (

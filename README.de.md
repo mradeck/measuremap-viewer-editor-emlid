@@ -1,4 +1,4 @@
-# MeasureMap · v26.12.1.2
+# MeasureMap · v26.12.1.4
 
 [English](README.md) | **Deutsch**
 
@@ -84,7 +84,7 @@ npm run build
 
 Den gesamten Inhalt von `dist/` auf einen statischen Webserver kopieren. Unterverzeichnisse sind unterstützt (`base: './'`). Kein Backend und keine Foto-Uploads nötig. Nicht direkt über `file://` öffnen; zum lokalen Prüfen `npm run preview` verwenden.
 
-Die Version folgt dem Schema `JJ.MM.Hauptversion.Subversion` (aktuell `26.12.1.2`). Kleine Funktionen und Fehlerkorrekturen erhöhen die Subversion. Große Funktionen oder eine ausdrückliche Anweisung erhöhen die Hauptversion und setzen die Subversion auf 0. Ein Push allein ändert die Version nicht.
+Die Version folgt dem Schema `JJ.MM.Hauptversion.Subversion` (aktuell `26.12.1.4`). Kleine Funktionen und Fehlerkorrekturen erhöhen die Subversion. Große Funktionen oder eine ausdrückliche Anweisung erhöhen die Hauptversion und setzen die Subversion auf 0. Ein Push allein ändert die Version nicht.
 
 ## Arbeitsablauf
 
@@ -207,6 +207,10 @@ Der Punktfang liest vorhandene DXF-Höhen. Zielhöhen in Metern mit einheitliche
 ## Mehrere DXFs und Sammelexport
 
 Dateien gleichzeitig oder nacheinander hinzufügen. Das Auge neben jedem Dateinamen steuert die Sichtbarkeit in Plan und Karte. Der Sammelexport verarbeitet alle Layer der gewählten Originale. Die Filter aus dem separaten Clean-Export gelten hier nicht.
+
+Mehrere GeoTIFFs lassen sich gemeinsam oder nacheinander laden. Unter den DXFs folgen die aufklappbare Fotogruppe und dann die GeoTIFFs, das zuletzt geladene oben. Auge und Deckkraft ändern nur die Kartenansicht.
+
+DATAflor-Objekte vom Typ `DFDTMVISPOINT` mit eindeutiger XYZ-Position werden beim Sammelexport zu normalen 3D-Punkten. Koordinatengleiche Punkte bleiben erhalten. Die grafische Höhenbeschriftung wird nicht übernommen.
 
 Unter „Sammelexport“ mindestens zwei Dateien anhaken, ein gemeinsames Ziel-CRS wählen und „DXFs zusammenführen“ starten. Die Auswahl ist unabhängig von der Sichtbarkeit. Lokale Zeichnungen zuerst über Passpunkte zuordnen. Dateien mit unterschiedlichen Höhenbezügen vorher abgleichen.
 

@@ -1,4 +1,4 @@
-# MeasureMap · v26.12.1.2
+# MeasureMap · v26.12.1.4
 
 **English** | [Deutsch](README.de.md)
 
@@ -84,7 +84,7 @@ npm run build
 
 Copy the entire contents of `dist/` to a static web server. Subdirectory hosting is supported (`base: './'`). No backend or photo uploads are required. Do not open the app directly through `file://`; use `npm run preview` for local testing.
 
-Versions follow `YY.MM.major.subversion` (currently `26.12.1.2`). Small features and fixes increment the subversion. Major features or an explicit request increment the major version and reset the subversion to 0. Pushing alone does not change the version.
+Versions follow `YY.MM.major.subversion` (currently `26.12.1.4`). Small features and fixes increment the subversion. Major features or an explicit request increment the major version and reset the subversion to 0. Pushing alone does not change the version.
 
 ## Workflow
 
@@ -278,6 +278,10 @@ Snapping reads DXF elevations. Enter target heights in metres using a consistent
 ## Multiple drawings and merged export
 
 Add DXFs together or one at a time. The eye beside each filename toggles visibility in drawing and map views. Merging uses every layer of the selected originals. Individual Clean filters do not apply.
+
+Load multiple GeoTIFFs together or in sequence. Below the DXFs, expand the photo group to adjust individual markers. GeoTIFFs follow in newest-first order. Visibility and opacity affect the map only.
+
+Merging converts DATAflor `DFDTMVISPOINT` entities with a single XYZ position into standard 3D points. Coincident points are retained. The graphical elevation label is omitted.
 
 Open “Merge DXFs”, tick at least two files, choose a common target CRS and select “Merge drawings”. Visibility does not determine export selection. Register local drawings first. Check that height references agree before merging.
 

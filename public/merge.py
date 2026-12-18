@@ -4,13 +4,37 @@ import math
 from itertools import islice
 import ezdxf
 from ezdxf import xref
+from ezdxf.entities import Point
 
 # The browser executes the engine in this same namespace.
 if "Conversion" not in globals():
     from engine import Conversion, SYSTEMS, read_document, inspect_grid
 
 
+def dataflor_point(entity):
+    """Read the actual DATAflor XYZ, never the rounded proxy label or its graphics."""
+    tags = entity.xtags.get_subclass("DFDtmVisPoint")
+    locations = [tag.value for tag in tags if tag.code == 10]
+    if (len(locations) != 1 or len(locations[0]) != 3
+            or not all(math.isfinite(v) for v in locations[0])):
+        raise ValueError("DFDTMVISPOINT requires one finite XYZ position.")
+    graphic = entity.xtags.get_subclass("AcDbEntity")
+    attrs = {"location": locations[0], "layer": graphic.get_first_value(8, "0")}
+    for code, key in ((62, "color"), (420, "true_color")):
+        value = graphic.get_first_value(code, None)
+        if value is not None:
+            attrs[key] = value
+    return Point.new(dxfattribs=attrs)
+
+
 class MergeConversion(Conversion):
+    def entity(self, entity, stack=(), inherited=None):
+        if entity.dxftype() == "DFDTMVISPOINT":
+            entity = dataflor_point(entity)
+            if not self.options.get("excludePoints"):
+                self.warnings["dataflorPoints"] += 1
+        return super().entity(entity, stack, inherited)
+
     def display(self, points, text=None):
         # Don't retain a second copy of the geometry in the preview.
         pass

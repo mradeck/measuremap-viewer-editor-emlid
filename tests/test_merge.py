@@ -61,3 +61,25 @@ def test_merge_layer_material_handle_collides_with_output_point(tmp_path):
     assert not out.audit().errors
     for layer in out.layers:
         assert out.entitydb[layer.dxf.material_handle].dxftype() == "MATERIAL"
+
+
+def test_dataflor_xyz_preserved_even_if_point_already_exists(tmp_path):
+    xyz = (691000.123456, 5350000.789, 420.23456789)
+    a = drawing(tmp_path/"dataflor.dxf", xyz, 3)
+    raw = a.read_bytes().replace(b"\nPOINT\n", b"\nDFDTMVISPOINT\n", 1)
+    raw = raw.replace(b"\nAcDbPoint\n", b"\nDFDtmVisPoint\n 70\n14\n", 1)
+    a.write_bytes(raw)
+    b = drawing(tmp_path/"normal.dxf", (691010, 5350000, 425), 2)
+    job = DrawingMerge("utm")
+    for path in (a, b):
+        job.add(path, dict(name=path.name, source="utm"), GRID)
+    text, report = job.finish()
+    stage = report["files"][0]["stages"][0]
+    assert not stage["omitted"]
+    assert stage["warnings"]["dataflorPoints"] == 1
+    out = ezdxf.read(io.StringIO(text))
+    points = out.modelspace().query("POINT")
+    assert len(points) == 4
+    assert sum(tuple(e.dxf.location) == xyz for e in points) == 2
+    assert any(e.dxf.layer.endswith("$Survey") and tuple(e.dxf.location) == xyz for e in points)
+    assert not out.audit().errors

@@ -1,0 +1,17 @@
+.image-layers{container-type:inline-size;width:100%;min-width:0;font-size:12px}
+.image-row{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(162px,32%) 26px;align-items:center;gap:4px 6px;padding:7px 0;border-top:1px solid var(--s-border)}
+.image-name,.image-name strong,.image-name small{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.image-name,.image-name strong{font-weight:500}
+.image-name small{font-size:10px;color:var(--s-muted);margin-top:2px}
+button.image-name{display:flex;align-items:center;gap:4px;color:var(--s-mint);font:inherit;background:none;border:0;padding:0;cursor:pointer}
+.image-name[aria-expanded=true] svg{transform:rotate(90deg)}
+.image-children{max-height:210px;overflow:auto;padding:0 10px 0 14px}
+.image-row .image-remove{padding:4px;grid-column:4;grid-row:1}
+.image-row label.image-opacity{display:flex;align-items:center;gap:6px;min-width:0;font-size:11px;color:var(--s-muted)}
+.image-row .image-opacity input[type=range]{flex:1;min-width:0;width:0;accent-color:var(--s-mint);padding:0;margin:0;cursor:pointer}
+.image-opacity output{min-width:39px;text-align:right;font-variant-numeric:tabular-nums}
+@container (max-width:480px){
+  .image-row{grid-template-columns:26px minmax(0,1fr) 24px}
+  .image-row .image-remove{grid-column:3}
+  .image-opacity{grid-column:2/-1}
+}

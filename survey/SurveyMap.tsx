@@ -9,19 +9,19 @@ import 'leaflet/dist/leaflet.css';
 import type {Photo,SurveyPoint,Position} from './model';
 import {effectivePosition,matchPhoto} from './model';
 import {photoPinSize} from './photo-marker';
-import type {Ortho} from './ortho';
+import type {Raster,PhotoDisplay} from './ImageLayers';
 import OrthoLayer from './OrthoLayer';
 import type {Drawing} from './dxf';
 import {areaVertices,type Mission} from '../dji/mission';
 export const MAX_MAP_ZOOM=26;
 export const ALKIS_URL='https://geoservices.bayern.de/od/wms/alkis/v1/parzellarkarte';
 export const ALKIS_STYLES={farbe:'by_alkis_parzellarkarte_farbe',grau:'by_alkis_parzellarkarte_grau',gelb:'by_alkis_parzellarkarte_umr_gelb',schwarz:'by_alkis_parzellarkarte_umr_schwarz'};
-interface Props {osm:boolean;baseOpacity:number;gridCrs:string;editArea:boolean;onEditArea:(ring:number,index:number,op:'move'|'insert'|'delete',p?:{lat:number;lon:number})=>boolean;mission:Mission|null;selectedWaypoint:number;editDji:boolean;onSelectWaypoint:(i:number)=>void;onMoveWaypoint:(i:number,p:{lat:number;lon:number})=>void;ortho:Ortho|null;showOrtho:boolean;orthoOpacity:number;previousPoint:boolean;photos:Photo[];points:SurveyPoint[];selected:string|null;onSelect:(id:string)=>void;onPreview:(id:string|null)=>void;onOpen:(id:string)=>void;drawing:Drawing|null;showDxf:boolean;labels:boolean;showPoints:boolean;showPhotos:boolean;alkis:boolean;style:keyof typeof ALKIS_STYLES;opacity:number;fit:number;placing:boolean;onPlace:(p:Position)=>void;onError:(s:string)=>void}
+interface Props {osm:boolean;baseOpacity:number;gridCrs:string;editArea:boolean;onEditArea:(ring:number,index:number,op:'move'|'insert'|'delete',p?:{lat:number;lon:number})=>boolean;mission:Mission|null;selectedWaypoint:number;editDji:boolean;onSelectWaypoint:(i:number)=>void;onMoveWaypoint:(i:number,p:{lat:number;lon:number})=>void;rasters:Raster[];photoOpacity:number;photoDisplay:PhotoDisplay;previousPoint:boolean;photos:Photo[];points:SurveyPoint[];selected:string|null;onSelect:(id:string)=>void;onPreview:(id:string|null)=>void;onOpen:(id:string)=>void;drawing:Drawing|null;showDxf:boolean;labels:boolean;showPoints:boolean;showPhotos:boolean;alkis:boolean;style:keyof typeof ALKIS_STYLES;opacity:number;fit:number;placing:boolean;onPlace:(p:Position)=>void;onError:(s:string)=>void}
 export default function SurveyMap(props:Props) {
   const {language,theme}=usePreferences();
   const [zoomLevel,setZoomLevel]=useState(18);
   const zoom=useRef<L.Control.Zoom>(),skipPan=useRef(false);
-  const orthoLayer=useRef<OrthoLayer>();
+  const orthoLayers=useRef(new Map<string,OrthoLayer>());
   const photoMarkers=useRef(new Map<string,L.Marker>()),hoveredPhoto=useRef<string|null>(null);
   const node=useRef<HTMLDivElement>(null),map=useRef<L.Map>(),overlay=useRef<L.LayerGroup>(),cad=useRef<L.LayerGroup>(),surveyPoints=useRef<L.LayerGroup>(),dji=useRef<L.LayerGroup>(),wms=useRef<L.TileLayer.WMS>();
   const latest=useRef(props);latest.current=props;
@@ -32,7 +32,7 @@ export default function SurveyMap(props:Props) {
     m.on('zoomend',()=>setZoomLevel(m.getZoom()));
     m.on('click',e=>{if(latest.current.placing)latest.current.onPlace({lat:e.latlng.lat,lon:e.latlng.lng,altitude:null});});
     const observer=new ResizeObserver(()=>m.invalidateSize());observer.observe(node.current!);
-    return()=>{observer.disconnect();m.remove();map.current=undefined;};
+    return()=>{observer.disconnect();m.remove();orthoLayers.current.clear();map.current=undefined;};
   },[]);
   const baseLayer=useRef<L.TileLayer>();
   useEffect(()=>{
@@ -54,10 +54,25 @@ export default function SurveyMap(props:Props) {
   },[props.alkis,props.style]);
   useEffect(()=>{wms.current?.setOpacity(props.opacity)},[props.opacity,props.alkis,props.style]);
   useEffect(()=>{
-    const m=map.current!;if(orthoLayer.current){m.removeLayer(orthoLayer.current);orthoLayer.current=undefined;}
-    if(props.ortho&&props.showOrtho){const layer=new OrthoLayer(props.ortho,props.orthoOpacity);layer.on('tileerror',()=>latest.current.onError(t('Orthofoto konnte nicht nachgeladen werden.')));layer.addTo(m);orthoLayer.current=layer;}
-  },[props.ortho,props.showOrtho]);
-  useEffect(()=>{orthoLayer.current?.setOpacity(props.orthoOpacity);},[props.orthoOpacity]);
+    const layers=orthoLayers.current;
+    const visible=new Set(props.rasters.filter(r=>r.visible).map(r=>r.id));
+    for(const [id,layer] of layers){
+      if(!visible.has(id)){layer.remove();layers.delete(id);}
+    }
+    // Keep decoded tiles during slider changes and preserve stacking on re-enable.
+    props.rasters.forEach(({id,image,visible,opacity},index)=>{
+      if(!visible)return;
+      let layer=layers.get(id);
+      if(!layer){
+        layer=new OrthoLayer(image,opacity);
+        layer.on('tileerror',()=>latest.current.onError(image.name+' · '+t('Orthofoto konnte nicht nachgeladen werden.')));
+        layer.addTo(map.current!);
+        layers.set(id,layer);
+      }
+      layer.setZIndex(250+props.rasters.length-index);
+      layer.setOpacity(opacity);
+    });
+  },[props.rasters]);
   useEffect(()=>{
     const g=dji.current!;g.clearLayers();const mission=props.mission;if(!mission)return;
     mission.rings.forEach((ring,ri)=>{
@@ -135,15 +150,26 @@ export default function SurveyMap(props:Props) {
     }
   },[props.selected,props.photos,props.points,zoomLevel,props.showPhotos,props.previousPoint]);
   useEffect(()=>{
+    for(const [id,marker] of photoMarkers.current){
+      const state=props.photoDisplay[id];
+      const opacity=props.photoOpacity*(state?.opacity??1);
+      const el=marker.getElement();
+      if(el)el.style.display=state?.visible===false||opacity===0?'none':'';
+      marker.setOpacity(opacity);
+    }
+  },[props.photoDisplay,props.photoOpacity,props.photos,props.points,props.showPhotos,props.previousPoint,zoomLevel]);
+  useEffect(()=>{
     const coords:[number,number][]=[];
-    for(const p of props.photos){const pos=effectivePosition(p,props.points,props.previousPoint);if(pos)coords.push([pos.lat,pos.lon]);}
+    for(const p of props.showPhotos?props.photos:[]){
+      if(props.photoDisplay[p.id]?.visible===false)continue;
+      const pos=effectivePosition(p,props.points,props.previousPoint);if(pos)coords.push([pos.lat,pos.lon]);}
     if(!coords.length)for(const p of props.points)coords.push([p.lat,p.lon]);
     if(props.showDxf&&props.drawing){
       const features=props.drawing.features;
       const includeText=props.labels||!features.some(f=>f.kind!=='text');
       for(const f of features)if(includeText||f.kind!=='text')for(const p of f.coords)coords.push(p);
     }
-    if(props.ortho&&props.showOrtho)coords.push(...props.ortho.bounds);
+    for(const r of props.rasters)if(r.visible)coords.push(...r.image.bounds);
     if(props.mission){coords.push(...props.mission.rings.flat().map(p=>[p.lat,p.lon] as [number,number]),...props.mission.points.map(p=>[p.lat,p.lon] as [number,number]));}
     if(coords.length)map.current!.fitBounds(L.latLngBounds(coords).pad(.2),{maxZoom:20});
   },[props.fit]);

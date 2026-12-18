@@ -49,7 +49,6 @@ export const english:Record<string,string>={
 "Orthofoto-Deckkraft":"Orthophoto opacity",
 "Orthofoto entfernen":"Remove orthophoto",
 "Orthofoto einlesen …":"Reading orthophoto …",
-"Bitte nur ein Orthofoto pro Import auswählen.":"Please select only one orthophoto per import.",
 "Kartenvorschau: bis zu 4096 Pixel an der längsten Seite. Original unverändert.":"Map preview: up to 4096 pixels on the longest side. Original unchanged.",
 "GeoTIFF: ungültige Georeferenzierung.":"GeoTIFF: invalid georeferencing.",
 "GeoTIFF: keine eingebettete Georeferenzierung.":"GeoTIFF: no embedded georeferencing.",

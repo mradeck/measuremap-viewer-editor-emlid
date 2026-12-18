@@ -17,7 +17,8 @@ import {chronologicalPhotos} from './chronology';
 import {VERSION,CRS_OPTIONS,parseSurveyCsv,readPhoto,matchPhoto,effectivePosition,number,validPosition,type Photo,type SurveyPoint,type Position} from './model';
 import {parseDrawing,visibleDrawing,type DrawingDocument} from './dxf';
 import {geotagJpeg} from './jpeg';
-import {readOrtho,type Ortho} from './ortho';
+import {readOrtho} from './ortho';
+import ImageLayers,{type Raster,type PhotoDisplay} from './ImageLayers';
 import './survey.css';
 import {usePreferences} from '../ui/preferences';
 import AppHeader from '../ui/AppHeader';
@@ -44,7 +45,9 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
   const [dockPreview,setDockPreview]=useState<string|null>(null);
   function selectPhoto(id:string){setDockPreview(null);setSelected(id);}
   useEffect(()=>setDockPreview(null),[selected]);
-  const [ortho,setOrtho]=useState<Ortho|null>(null),[showOrtho,setShowOrtho]=useState(true),[orthoOpacity,setOrthoOpacity]=useState(1);
+  const [rasters,setRasters]=useState<Raster[]>([]);
+  const [photoOpacity,setPhotoOpacity]=useState(1);
+  const [photoDisplay,setPhotoDisplay]=useState<PhotoDisplay>({});
   const [drawings,setDrawings]=useState<DrawingDocument[]>([]),[crs,setCrs]=useState('auto');
   const [registerId,setRegisterId]=useState('');
   const registering=drawings.find(d=>d.id===registerId);
@@ -129,8 +132,15 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
       if(importedDrawings.length)setDrawings(old=>[...old,...importedDrawings]);
       if(importedDrawings.length===1&&importedDrawings[0].crs==='LOCAL')setRegisterId(importedDrawings[0].id);
       const orthos=expanded.filter(f=>/\.tiff?$/i.test(f.name));
-      if(orthos.length>1)throw new Error(t('Bitte nur ein Orthofoto pro Import auswählen.'));
-      if(orthos[0]){setBusy(t('Orthofoto einlesen …'));const result=await readOrtho(orthos[0]);setOrtho(result);setShowOrtho(true);}
+      const loaded:Raster[]=[];
+      for(const file of orthos){
+        setBusy(t('Orthofoto einlesen …')+' '+file.name);
+        try{
+          const image=await readOrtho(file);
+          loaded.unshift({id:crypto.randomUUID(),image,visible:true,opacity:1});
+        }catch(e){errors.push(file.name+' · '+(e instanceof Error?e.message:String(e)));}
+      }
+      if(loaded.length){setRasters(old=>[...loaded,...old]);setPlan(false);}
       const images=expanded.filter(f=>/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
       const seen=new Set(photos.map(p=>`${p.file.name}:${p.file.size}:${p.file.lastModified}`));
       for(let i=0;i<images.length;i++) {
@@ -188,6 +198,10 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
       if(failed.length)setError(t('{count} Fotos konnten nicht exportiert werden:',{count:failed.length})+'\n'+failed.join('\n'));
     }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy('');}
   }
+  const imageLayers=<ImageLayers rasters={rasters} update={setRasters} photos={orderedPhotos}
+    showPhotos={showPhotos} togglePhotos={()=>{setShowPhotos(v=>!v);setDockPreview(null);}}
+    photoOpacity={photoOpacity} setPhotoOpacity={setPhotoOpacity} display={photoDisplay}
+    setDisplay={setPhotoDisplay} de={language==='de'}/>;
   return <div className="survey-shell" onDragOver={e=>{e.preventDefault();}} onDrop={e=>{e.preventDefault();if(!busy&&!registering)void importFiles(Array.from(e.dataTransfer.files));}}>
     {registering&&<React.Suspense fallback={<p role="status">{localLabel} …</p>}><RegistrationDialog doc={registering} de={language==='de'} osm={osm} close={()=>setRegisterId('')} apply={applyRegistration}/></React.Suspense>}
     <AppHeader onHelp={()=>setHelp(true)} action={<button type="button" className="app-button app-button-quiet app-action-button" onClick={openInspector}>{t("Metadaten-Inspektor")}<ChevronRight size={14}/></button>}/>
@@ -203,7 +217,7 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
         <div className="emlid-fix-controls"><button className={`secondary-button emlid-fix-button ${previousPoint?'active':''}`} disabled={!!busy||!points.length} aria-pressed={previousPoint} onClick={()=>{setPreviousPoint(old=>!old);setDockPreview(null);}}>{t('Emlid: einen Messpunkt zurück')}<span>{t(previousPoint?'An':'Aus')}</span></button><button className="icon-button" aria-label={t('Info zur Emlid-Korrektur')} title={t('Info zur Emlid-Korrektur')} aria-expanded={emlidFixInfo} onClick={()=>setEmlidFixInfo(old=>!old)}><Info size={18}/></button></div>
         {emlidFixInfo&&<section className="emlid-fix-info" aria-label={t('Info zur Emlid-Korrektur')}><p>{t('Beobachteter Emlid-Versatz: Ein Foto des gerade gespeicherten Messpunkts kann im Export beim nächsten Messpunkt stehen. Diese Option ordnet automatisch verknüpfte Fotos stattdessen dem vorherigen Messpunkt zu.')}</p><p>{t('Maßgeblich ist die Reihenfolge der CSV-Zeilen, nicht die Punktnummer minus eins. Manuelle Punktzuordnungen, manuelle Positionen und reine GPS-Fotos bleiben unverändert.')}</p><p>{t('Ohne gültige vorherige CSV-Zeile wird keine Position übernommen. Ausschalten stellt die ursprüngliche automatische Zuordnung wieder her. Bei neuer CSV ist die Korrektur standardmäßig aktiv.')}</p><p>{t('Karte, RTK-Messwerte und JPEG-Export verwenden dieselbe korrigierte Zuordnung. Die ursprüngliche Zuordnung wird im Exportprotokoll festgehalten.')}</p></section>}
         <div className="source-row"><Layers size={18}/><div><strong>{drawings.length?t("{count} DXF-Dateien",{count:drawings.length}):t("DXF-Zeichnung")}</strong><small>{drawing?t('{count} Elemente · {layers} Layer',{count:drawing.features.length,layers:layerNames.length}):t("Optionaler Vermessungsplan")}</small></div><span className={`source-dot ${drawing?'loaded':''}`}/></div>
-        <div className="source-row"><ImageIcon size={18}/><div><strong>{ortho?.name||t("Orthofoto · GeoTIFF")}</strong><small>{ortho?`${ortho.width} × ${ortho.height} · ${ortho.crs}`:t("Georeferenziertes TIFF hinzufügen")}</small></div><span className={`source-dot ${ortho?'loaded':''}`}/></div>
+        <div className="source-row"><ImageIcon size={18}/><div><strong>{t("Orthofotos (GeoTIFF)")}</strong><small>{rasters.length ? rasters.filter(r=>r.visible).length+' / '+rasters.length+(language==='de'?' sichtbar':' visible'):t("Georeferenziertes TIFF hinzufügen")}</small></div><span className={`source-dot ${rasters.length?'loaded':''}`}/></div>
         <div className="divider"/><div className="panel-title"><span>{t("Kartenebenen")}</span><span className="step">02</span></div>
         <label className="field-label">{t("DXF-CRS für neue Dateien")}<select aria-label={t("DXF-CRS für neue Dateien")} value={crs} onChange={e=>setCrs(e.target.value)}><option value="auto">{language==="de"?"Automatisch erkennen":"Detect automatically"}</option><option value="LOCAL">{localLabel}</option>{CRS_OPTIONS.map(c=><option value={c} key={c}>{crsLabel(c)}</option>)}</select></label>
         {drawings.length>1&&<DxfMerge
@@ -226,6 +240,7 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
         {doc.crs!=='LOCAL'&&<small>{t('{count} Elemente',{count:doc.features.length})}</small>}{doc.unsupported.length>0&&<small>{t("Nicht dargestellt: ")}{doc.unsupported.join(', ')}</small>}</section>)}</div></>}
 
 
+        {imageLayers}
         <div className="privacy-note"><LocateFixed size={16}/><p>{t("Fotos und Messdaten bleiben auf diesem Gerät. Die Karte lädt OSM- und optionale ALKIS-Kacheln.")}</p></div>
       </aside>
       <section ref={viewerFullscreen.ref} className={`map-panel ${viewerFullscreen.expanded?'viewer-expanded':''}`}><div className="map-toolbar"><div><span className="status-dot"/> {t("Positionsübersicht ")}<small>{assigned} {t("mit Messpunkt · ")}{without} {t("ohne Position")}</small></div><div className="map-toolbar-actions"><button className="icon-button" aria-label={t(viewerFullscreen.active?'Vollbild verlassen':'Karte / Foto im Vollbild')} title={t(viewerFullscreen.active?'Vollbild verlassen':'Karte / Foto im Vollbild')} aria-pressed={viewerFullscreen.active} onClick={()=>void viewerFullscreen.toggle()}>{viewerFullscreen.active?<Minimize size={18}/>:<Maximize size={18}/>}</button>{!!mission?.rings.length&&<button className={`quiet-button ${editArea?'dji-edit-active':''}`} aria-pressed={editArea} onClick={()=>{setEditArea(v=>!v);setEditDji(false);}}>{language==='de'?(editArea?'Umriss fertig':'Umriss bearbeiten'):(editArea?'Finish boundary':'Edit boundary')}</button>}<button className="icon-button" aria-label={t(showPhotos?"Foto-Thumbnails ausblenden":"Foto-Thumbnails einblenden")} title={t(showPhotos?"Foto-Thumbnails ausblenden":"Foto-Thumbnails einblenden")} aria-pressed={!showPhotos} onClick={()=>{setShowPhotos(old=>!old);setDockPreview(null);}}>{showPhotos?<Eye size={18}/>:<EyeOff size={18}/>}</button><button className="quiet-button" onClick={()=>setFit(n=>n+1)}><LocateFixed size={15}/> {t("Alles zeigen")}</button></div></div>
@@ -238,10 +253,10 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
         </div>}
         <div className="map-stage">
         {inPlan&&drawing?<CadPlan features={drawing.features} crs={gridCrs} labels={labels} show={showDxf} fit={fit} grid={grid}/>:<>
-        <SurveyMap gridCrs={grid?gridCrs:''} osm={osm} baseOpacity={baseOpacity} editArea={editArea} onEditArea={editMissionArea} mission={mission} selectedWaypoint={selectedWaypoint} editDji={editDji} onSelectWaypoint={setSelectedWaypoint} onMoveWaypoint={(i,p)=>{if(mission){try{changeMission(editWaypoint(mission,i,{...mission.points[i],...p}));setError('');}catch(e){setError(String(e));}}}} ortho={ortho} showOrtho={showOrtho} orthoOpacity={orthoOpacity} photos={photos} points={points} selected={selected} previousPoint={previousPoint} onSelect={selectPhoto} onPreview={setDockPreview} onOpen={openPhoto} drawing={drawing} showDxf={showDxf} labels={labels} showPoints={showPoints} showPhotos={showPhotos} alkis={alkis} style={style} opacity={opacity} fit={fit} placing={placing} onPlace={onPlace} onError={setError}/>
+        <SurveyMap gridCrs={grid?gridCrs:''} osm={osm} baseOpacity={baseOpacity} editArea={editArea} onEditArea={editMissionArea} mission={mission} selectedWaypoint={selectedWaypoint} editDji={editDji} onSelectWaypoint={setSelectedWaypoint} onMoveWaypoint={(i,p)=>{if(mission){try{changeMission(editWaypoint(mission,i,{...mission.points[i],...p}));setError('');}catch(e){setError(String(e));}}}} rasters={rasters} photoOpacity={photoOpacity} photoDisplay={photoDisplay} photos={photos} points={points} selected={selected} previousPoint={previousPoint} onSelect={selectPhoto} onPreview={setDockPreview} onOpen={openPhoto} drawing={drawing} showDxf={showDxf} labels={labels} showPoints={showPoints} showPhotos={showPhotos} alkis={alkis} style={style} opacity={opacity} fit={fit} placing={placing} onPlace={onPlace} onError={setError}/>
         <PhotoExperience photos={orderedPhotos} selected={selected} previewId={dockPreview} onSelect={selectPhoto} opened={imageView} onOpen={openPhoto} onClose={()=>setImageView(false)}/>
         {placing&&<div className="map-message">{t("Auf die gewünschte Position klicken.")}<button onClick={()=>setPlacing(false)}>{t("Abbrechen")}</button></div>}
-        {!photos.length&&!points.length&&!drawing&&!ortho&&!mission&&<div className="map-empty"><MapPin size={25}/><strong>{t("Dein Projekt auf der Karte")}</strong><span>{t("Fotos und die zugehörige CSV hinzufügen.")}</span></div>}
+        {!photos.length&&!points.length&&!drawing&&!rasters.length&&!mission&&<div className="map-empty"><MapPin size={25}/><strong>{t("Dein Projekt auf der Karte")}</strong><span>{t("Fotos und die zugehörige CSV hinzufügen.")}</span></div>}
         </>}
         </div>
         <div className="viewer-controls">
@@ -250,12 +265,13 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
           {osm&&<label>OSM<input type="range" aria-label="OSM" min="0" max="1" step=".05" value={baseOpacity} onChange={e=>setBaseOpacity(Number(e.target.value))}/>{Math.round(baseOpacity*100)}%</label>}
         <label className="toggle-row"><span>{t("ALKIS Bayern")}</span><input type="checkbox" checked={alkis} onChange={e=>setAlkis(e.target.checked)}/></label>
         {alkis&&<div className="layer-options"><label>{t("Darstellung")}<select aria-label={t("ALKIS-Darstellung")} value={style} onChange={e=>setStyle(e.target.value as keyof typeof ALKIS_STYLES)}><option value="farbe">{t("Farbe")}</option><option value="grau">{t("Grau")}</option><option value="gelb">{t("Umriss gelb")}</option><option value="schwarz">{t("Umriss schwarz")}</option></select></label><label>{t("Deckkraft ")}<span>{Math.round(opacity*100)} %</span><input aria-label={t("ALKIS-Deckkraft")} type="range" min="0" max="1" step=".05" value={opacity} onChange={e=>setOpacity(Number(e.target.value))}/></label><small>{t("Flurstücke in Bayern · LDBV")}</small></div>}
-        {ortho&&<><label className="toggle-row"><span>{t("Orthofoto")}</span><input type="checkbox" checked={showOrtho} onChange={e=>setShowOrtho(e.target.checked)}/></label><div className="layer-options"><label>{t("Deckkraft ")}<span>{Math.round(orthoOpacity*100)} %</span><input aria-label={t("Orthofoto-Deckkraft")} type="range" min="0" max="1" step=".05" value={orthoOpacity} onChange={e=>setOrthoOpacity(Number(e.target.value))}/></label><small>{t("Detailansicht in Originalauflösung. Bildbereiche werden beim Zoomen lokal nachgeladen.")}</small><button className="quiet-button" onClick={()=>setOrtho(null)}>{t("Orthofoto entfernen")}</button></div></>}
+
         <label className="toggle-row"><span>{t("Messpunkte ")}<small>{points.length}</small></span><input type="checkbox" checked={showPoints} onChange={e=>setShowPoints(e.target.checked)}/></label>
         </>}
         <label className="toggle-row"><span>{t("DXF-Overlay")}</span><input type="checkbox" checked={showDxf} onChange={e=>setShowDxf(e.target.checked)}/></label><label className="toggle-row"><span>{t("DXF-Beschriftungen")}</span><input type="checkbox" checked={labels} onChange={e=>setLabels(e.target.checked)}/></label>
         <label><input type="checkbox" checked={grid} onChange={e=>setGrid(e.target.checked)}/>{language==='de'?'Raster':'Grid'}</label>
         <CadLayers docs={drawings} update={setDrawings}/>
+        {!inPlan&&imageLayers}
         </div>
         <div className="map-legend"><span><i className="mint-dot"/> {t("Messpunkt")}</span><span><i className="amber-line"/> DXF</span><span><ImageIcon size={12}/> {t("Foto")}</span></div>
       </section>
