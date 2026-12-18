@@ -39,3 +39,16 @@ export async function encodeFit(f:Fit,size:Size,rgba:Uint8Array){
     ModelTransformation:imageMatrix(f,size),
   });
 }
+
+export type EdgeTool='move'|'rotate'|'scale';
+
+// Relative mouse travel stays usable even when the image fills several screens.
+// Use the image centre as the pivot, independent of the current map viewport.
+export function edgeDrag(f:Fit,mode:EdgeTool,dx:number,dy:number,unitsPerPixel:number):Fit {
+  if(mode==='move')return {...f,x:f.x+dx*unitsPerPixel,y:f.y-dy*unitsPerPixel};
+  if(mode==='rotate'){
+    const angle=f.angle+dx*Math.PI/1800;
+    return {...f,angle:Math.atan2(Math.sin(angle),Math.cos(angle))};
+  }
+  return {...f,scale:Math.max(1e-8,Math.min(1e8,f.scale*Math.pow(2,(dx-dy)/400)))};
+}

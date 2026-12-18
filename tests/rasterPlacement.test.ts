@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {fromArrayBuffer} from 'geotiff';
-import {dragImage,encodeFit,imageMatrix} from '../survey/rasterPlacement';
+import {edgeDrag,dragImage,encodeFit,imageMatrix} from '../survey/rasterPlacement';
 import {imageAffine,pixelToWorld,rasterCrs} from '../survey/ortho';
 
 const size={width:6,height:4};
@@ -43,4 +43,13 @@ test('GeoTIFF round trip keeps rotated pixel edges, exact centre and source RGBA
   assert.ok(Math.abs(affine[1])>0.1);
   assert.deepEqual(pixelToWorld(affine,3,2),[fit.x,fit.y]);
   assert.deepEqual(Array.from(await image.readRGB({enableAlpha:true,interleave:true})),Array.from(bytes));
+});
+
+test('edge tools use screen-relative travel at any zoom and keep the rotation pivot fixed',()=>{
+  assert.deepEqual(edgeDrag(initial,'move',3000,4000,.01),
+    {...initial,x:initial.x+30,y:initial.y-40});
+  const rotated=edgeDrag(initial,'rotate',4500,0,.01);
+  assert.ok(Math.abs(rotated.angle-Math.PI/2)<1e-10);
+  assert.deepEqual(edgeDrag(initial,'scale',200,-200,.01),{...initial,scale:4});
+  assert.deepEqual(edgeDrag(initial,'scale',-400,0,1),{...initial,scale:1});
 });

@@ -3,6 +3,7 @@ import {createPortal} from 'react-dom';
 import L from 'leaflet';
 import {Hand,Download,Undo2,Check,X,MoveDiagonal2,RotateCcw} from 'lucide-react';
 import {dragImage,type Fit,type Size,type XY} from './rasterPlacement';
+import FitHandles from './FitHandles';
 import './imageFit.css';
 
 // Encoding a full-resolution image must not block pan, zoom or progress updates.
@@ -47,6 +48,28 @@ export default function ImageFit({map,request,de,close,apply,download}:{
   const [pane,setPane]=useState<HTMLElement>();
   const [,refresh]=useState(0);
   const gesture=useRef<{id:number;start:Fit;from:XY;mode:string}>();
+  const [space,setSpace]=useState(false);
+  const panning=pan||space;
+  useEffect(()=>{
+    function down(e:KeyboardEvent){
+      if(e.code!=='Space'||e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return;
+      const target=e.target;
+      if(target instanceof HTMLElement&&target.closest('input:not([type=range]),textarea,select,[contenteditable=true]'))return;
+      if(target instanceof HTMLElement&&target.closest('button,a')&&!target.closest('.map-panel'))return;
+      e.preventDefault();
+      if(!e.repeat&&!gesture.current&&!document.pointerLockElement)setSpace(true);
+    }
+    function release(){setSpace(false);}
+    function up(e:KeyboardEvent){if(e.code==='Space')release();}
+    window.addEventListener('keydown',down,true);
+    window.addEventListener('keyup',up,true);
+    window.addEventListener('blur',release);
+    return ()=>{
+      window.removeEventListener('keydown',down,true);
+      window.removeEventListener('keyup',up,true);
+      window.removeEventListener('blur',release);
+    };
+  },[]);
   const size={width:img?.naturalWidth??0,height:img?.naturalHeight??0};
   useEffect(()=>{
     const layer=map.getPane('imageFit')??map.createPane('imageFit');
@@ -102,7 +125,7 @@ export default function ImageFit({map,request,de,close,apply,download}:{
   if(fit&&img&&pane){
     const centre=map.project(project.unproject(L.point(fit.x,fit.y))).subtract(map.getPixelOrigin());
     const width=size.width*fit.scale/unit(map),height=size.height*fit.scale/unit(map);
-    overlay=createPortal(<div className={pan?"fit-box fit-pan":"fit-box"} style={{width,height,left:centre.x-width/2,top:centre.y-height/2,transform:'rotate('+fit.angle+'rad)'}}
+    overlay=createPortal(<div className={panning?"fit-box fit-pan":"fit-box"} style={{width,height,left:centre.x-width/2,top:centre.y-height/2,transform:'rotate('+fit.angle+'rad)'}}
       ref={el=>{if(el&&!el.dataset.bound){L.DomEvent.disableClickPropagation(el);el.dataset.bound='1';}}}
       onPointerDown={begin} onPointerMove={move}
       onLostPointerCapture={()=>{gesture.current=undefined;}}>
@@ -119,6 +142,13 @@ export default function ImageFit({map,request,de,close,apply,download}:{
   }
   return <div className="fit-tools">
     {overlay}
+    {fit&&createPortal(<>
+      <FitHandles fit={fit} units={unit(map)} de={de} disabled={busy||panning} remember={remember} change={setFit}/>
+      <div className={'fit-shortcut'+(panning?' is-panning':'')}>
+        <kbd>{t('Leertaste','Space')}</kbd>
+        {panning?t('Karte bewegen','Pan map'):t('halten + ziehen · Karte bewegen','hold + drag · Pan map')}
+      </div>
+    </>,map.getContainer())}
     <div className="fit-info"><strong title={request.file.name}>{request.file.name}</strong>
       <span>{t('Innen verschieben · Kante drehen · Ecke skalieren','Drag inside to move · edge to rotate · corner to scale')}</span>
       <span>EPSG:3857 {fit&&' · '+(fit.angle*180/Math.PI).toFixed(2)+'°'}</span>

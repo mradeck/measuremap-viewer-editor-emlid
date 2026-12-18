@@ -3,7 +3,7 @@ import Papa from 'papaparse';
 import exifr from 'exifr';
 import proj4 from 'proj4';
 
-export const VERSION_NUMBER = '26.12.2.0';
+export const VERSION_NUMBER = '26.12.2.1';
 export const VERSION = `v${VERSION_NUMBER}`;
 export {CRS_OPTIONS} from './crs';
 export interface Position { lat: number; lon: number; altitude: number | null }
