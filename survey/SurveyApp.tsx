@@ -140,7 +140,7 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
         setBusy(t('Orthofoto einlesen …')+' '+file.name);
         try{
           const image=await readOrtho(file);
-          loaded.unshift({id:crypto.randomUUID(),image,visible:true,opacity:1});
+          loaded.unshift({id:crypto.randomUUID(),image,visible:true,opacity:1,exportFile:file});
         }catch(e){errors.push(file.name+' · '+(e instanceof Error?e.message:String(e)));}
       }
       if(loaded.length){setRasters(old=>[...loaded,...old]);setPlan(false);}

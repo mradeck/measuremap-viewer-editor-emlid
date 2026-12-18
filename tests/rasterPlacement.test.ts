@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import {fromArrayBuffer} from 'geotiff';
 import {edgeDrag,dragImage,encodeFit,imageMatrix} from '../survey/rasterPlacement';
 import {imageAffine,pixelToWorld,rasterCrs} from '../survey/ortho';
+import {readFileSync} from 'node:fs';
+import {installGrid} from '../survey/crs';
+import {decodeOrtho} from '../survey/ortho';
+import {encodeRaster} from '../survey/rasterExport';
 
 const size={width:6,height:4};
 const initial={x:1340000,y:6200000,angle:0,scale:2};
@@ -53,3 +57,35 @@ test('edge tools use screen-relative travel at any zoom and keep the rotation pi
   assert.deepEqual(edgeDrag(initial,'scale',200,-200,.01),{...initial,scale:4});
   assert.deepEqual(edgeDrag(initial,'scale',-400,0,1),{...initial,scale:1});
 });
+
+
+// PROJ reference at 11.65 E, 48.31 N. GK4 uses the bundled BeTA2007 grid.
+const reference={x:1296872.0677416371,y:6158583.616934288,scale:.3,angle:.39};
+const locations=[
+  [25832,696482.8928242722,5354150.609232046],
+  [25833,251622.04882733608,5356181.590262598],
+  [31468,4474145.077346333,5352513.8832799215],
+];
+for(const [epsg,east,north] of locations){
+  test('fitted GeoTIFF to EPSG:'+epsg+' and back into the map',async()=>{
+    if(epsg===31468)installGrid(readFileSync('public/grids/BETA2007.gsb').buffer as ArrayBuffer);
+    const target='EPSG:'+epsg;
+    const size={width:131,height:77};
+    const bytes=Uint8Array.from({length:size.width*size.height*4},(_,i)=>i%4===3?255:Math.floor(i/4)%131);
+    const tif=await fromArrayBuffer(await encodeFit(reference,size,bytes,target));
+    const image=await tif.getImage();
+    const raster=await decodeOrtho(image,'test.tif');
+    assert.equal(raster.crs,target);
+    const [x,y]=pixelToWorld(raster.affine,size.width/2,size.height/2);
+    assert.ok(Math.hypot(x-east,y-north)<.002,JSON.stringify([x,y]));
+    assert.ok(Math.abs(raster.affine[1])>.01);
+    const [lon,lat]=raster.projection.forward([x,y]);
+    assert.ok(Math.hypot(lon-11.65,lat-48.31)<1e-8);
+    assert.equal(raster.pixels[4*(38*131+65)],65);
+    assert.equal(raster.pixels[3],255);
+    const back=await encodeRaster({affine:raster.affine,size,pixels:new Uint8Array(raster.pixels),source:target,target:'EPSG:3857'});
+    const restored=imageAffine(await (await fromArrayBuffer(back)).getImage());
+    const centre=pixelToWorld(restored,size.width/2,size.height/2);
+    assert.ok(Math.hypot(centre[0]-reference.x,centre[1]-reference.y)<.003);
+  });
+}

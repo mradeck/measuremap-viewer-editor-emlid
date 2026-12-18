@@ -2,21 +2,11 @@ import {useEffect,useRef,useState,type PointerEvent} from 'react';
 import {createPortal} from 'react-dom';
 import L from 'leaflet';
 import {Hand,Download,Undo2,Check,X,MoveDiagonal2,RotateCcw} from 'lucide-react';
-import {dragImage,type Fit,type Size,type XY} from './rasterPlacement';
+import {dragImage,fitAffine,type Fit,type XY} from './rasterPlacement';
 import FitHandles from './FitHandles';
 import './imageFit.css';
 
-// Encoding a full-resolution image must not block pan, zoom or progress updates.
-async function exportRaster(fit:Fit,size:Size,pixels:Uint8Array){
-  const worker=new Worker(new URL('./fitExport.worker.ts',import.meta.url),{type:'module'});
-  try{
-    return await new Promise<ArrayBuffer>((resolve,reject)=>{
-      worker.onerror=e=>reject(new Error(e.message));
-      worker.onmessage=({data})=>data instanceof ArrayBuffer?resolve(data):reject(new Error(data));
-      worker.postMessage({fit,size,pixels},[pixels.buffer]);
-    });
-  }finally{worker.terminate();}
-}
+import {RasterTarget,exportRaster} from './RasterTarget';
 
 export type Placement={file:File;drop?:[number,number]};
 const project=L.CRS.EPSG3857;
@@ -40,6 +30,7 @@ export default function ImageFit({map,request,de,close,apply,download}:{
   const t=(a:string,b:string)=>de?a:b;
   const [img,setImg]=useState<HTMLImageElement>();
   const [fit,setFit]=useState<Fit>();
+  const [target,setTarget]=useState('EPSG:25832');
   const [opacity,setOpacity]=useState(55);
   const [history,setHistory]=useState<Fit[]>([]);
   const [error,setError]=useState('');
@@ -113,9 +104,8 @@ export default function ImageFit({map,request,de,close,apply,download}:{
       ctx.drawImage(img,0,0);
       const pixels=ctx.getImageData(0,0,size.width,size.height).data;
       canvas.width=0;
-      const bytes=await exportRaster(fit,size,new Uint8Array(pixels.buffer));
-      const name=request.file.name.replace(/\.[^.]+$/,'')+'_EPSG3857.tif';
-      const file=new File([bytes],name,{type:'image/tiff'});
+      const name=request.file.name.replace(/\.[^.]+$/,'')+'_'+target.replace(':','')+'.tif';
+      const file=await exportRaster({source:'EPSG:3857',target,affine:fitAffine(fit,size),size,pixels:new Uint8Array(pixels.buffer)},name,de);
       if(add)await apply(file,opacity/100);
       else download(file,name);
     }catch(e){setError(e instanceof Error?e.message:String(e));}
@@ -151,12 +141,13 @@ export default function ImageFit({map,request,de,close,apply,download}:{
     </>,map.getContainer())}
     <div className="fit-info"><strong title={request.file.name}>{request.file.name}</strong>
       <span>{t('Innen verschieben · Kante drehen · Ecke skalieren','Drag inside to move · edge to rotate · corner to scale')}</span>
-      <span>EPSG:3857 {fit&&' · '+(fit.angle*180/Math.PI).toFixed(2)+'°'}</span>
+      <span>{fit&&(fit.angle*180/Math.PI).toFixed(2)+'°'}</span>
     </div>
     <label>{t('Deckkraft','Opacity')}<input type="range" min="0" max="100" value={opacity} onChange={e=>setOpacity(+e.target.value)}/>{opacity}%</label>
     <button aria-pressed={pan} title={t('Karte verschieben','Pan map')} onClick={()=>setPan(!pan)}><Hand size={15}/>{pan?t('Bild bearbeiten','Edit image'):t('Karte bewegen','Pan map')}</button>
     <button disabled={busy||!history.length} title={t('Rückgängig','Undo')} onClick={()=>{setFit(history[history.length-1]);setHistory(history.slice(0,-1));}}><Undo2 size={15}/></button>
     <button disabled={busy||!img} title={t('In Ansicht einpassen','Fit to view')} onClick={()=>{if(img&&fit){remember(fit);setFit(initial(map,img));setPan(false);}}}><RotateCcw size={15}/></button>
+    <RasterTarget de={de} value={target} onChange={v=>{setTarget(v);setError('');}} disabled={busy}/>
     <button disabled={!fit||busy} onClick={()=>void finish(true)}><Check size={15}/>{t('Als Layer übernehmen','Add as layer')}</button>
     <button className="fit-download" disabled={!fit||busy} onClick={()=>void finish(false)}><Download size={15}/>{busy?t('Erstelle GeoTIFF …','Creating GeoTIFF …'):'GeoTIFF'}</button>
     <button disabled={busy} title={t('Schließen','Close')} onClick={close}><X size={15}/></button>

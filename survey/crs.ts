@@ -59,9 +59,9 @@ export function installGrid(data: ArrayBuffer) {
   register(true);
 }
 let loading: Promise<void> | undefined;
-export async function prepareCrs(id: string) {
-  if (systemFor(id)?.shift === 'grid') {
-    loading ??= fetch('./grids/BETA2007.gsb')
+export async function prepareCrs(id: string, gridUrl = './grids/BETA2007.gsb') {
+  if (systemFor(id)?.shift === 'grid' && !proj4.defs(id)) {
+    loading ??= fetch(gridUrl)
       .then((r) => r.arrayBuffer())
       .then(installGrid)
       .catch((e) => {

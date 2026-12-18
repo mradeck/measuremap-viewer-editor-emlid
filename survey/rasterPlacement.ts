@@ -1,4 +1,4 @@
-import {writeArrayBuffer} from 'geotiff';
+import {encodeRaster} from './rasterExport';
 
 // Projected EPSG:3857 centre, map units per source pixel and clockwise radians.
 export type Fit = {x:number;y:number;scale:number;angle:number};
@@ -31,13 +31,13 @@ export function dragImage(f:Fit,size:Size,from:XY,to:XY,mode:string):Fit {
   return {...f,x:f.x+x*(k-1)/2,y:f.y+y*(k-1)/2,scale:f.scale*k};
 }
 
-export async function encodeFit(f:Fit,size:Size,rgba:Uint8Array){
-  if(rgba.length!==4*size.width*size.height)throw new Error('Invalid RGBA dimensions');
-  return writeArrayBuffer(rgba,{
-    ...size,PhotometricInterpretation:2,SamplesPerPixel:4,BitsPerSample:[8,8,8,8],ExtraSamples:[2],
-    GTModelTypeGeoKey:1,ProjectedCSTypeGeoKey:3857,GTRasterTypeGeoKey:1,
-    ModelTransformation:imageMatrix(f,size),
-  });
+export function fitAffine(f:Fit,size:Size):import('./rasterCoordinates').Affine{
+  const [a,b,,c,d,e,,g]=imageMatrix(f,size);
+  return [a,b,c,d,e,g];
+}
+
+export function encodeFit(f:Fit,size:Size,rgba:Uint8Array,target='EPSG:3857'){
+  return encodeRaster({size,pixels:rgba,source:'EPSG:3857',affine:fitAffine(f,size),target});
 }
 
 export type EdgeTool='move'|'rotate'|'scale';

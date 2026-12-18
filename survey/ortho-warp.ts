@@ -1,8 +1,8 @@
 export type PixelProjection=(x:number,y:number)=>[number,number];
 /** Adaptively interpolate smooth map projections, with subpixel error checks.
  * Coordinates address pixel centres. Exact evaluation remains the fallback. */
-export function warpGrid(size:number,project:PixelProjection,tolerance=.1):Float64Array {
-  const xy=new Float64Array(size*size*2),nodes=new Map<string,[number,number]>();
+export function warpGrid(size:number,project:PixelProjection,tolerance=.1,height=size):Float64Array {
+  const xy=new Float64Array(size*height*2),nodes=new Map<string,[number,number]>();
   const at=(x:number,y:number)=>{const key=`${x},${y}`;let p=nodes.get(key);if(!p){p=project(x,y);nodes.set(key,p);}return p;};
   function cell(x0:number,y0:number,x1:number,y1:number){
     const a=at(x0,y0),b=at(x1,y0),c=at(x0,y1),d=at(x1,y1);
@@ -27,6 +27,6 @@ export function warpGrid(size:number,project:PixelProjection,tolerance=.1):Float
       xy[i+1]=(a[1]*(1-u)+b[1]*u)*(1-v)+(c[1]*(1-u)+d[1]*u)*v;
     }
   }
-  for(let y=0;y<size;y+=32)for(let x=0;x<size;x+=32)cell(x,y,Math.min(x+31,size-1),Math.min(y+31,size-1));
+  for(let y=0;y<height;y+=32)for(let x=0;x<size;x+=32)cell(x,y,Math.min(x+31,size-1),Math.min(y+31,height-1));
   return xy;
 }

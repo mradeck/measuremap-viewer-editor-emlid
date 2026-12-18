@@ -1,3 +1,4 @@
+import {LayerExport} from './RasterTarget';
 import {useState, type Dispatch, type SetStateAction} from 'react';
 import {ChevronRight, X} from 'lucide-react';
 import {DrawingEye} from './DxfMerge';
@@ -6,7 +7,7 @@ import type {Photo} from './model';
 import './imageLayers.css';
 
 type Display = {visible: boolean; opacity: number};
-export type Raster = Display & {id: string; image: Ortho; exportFile?:File};
+export type Raster = Display & {id: string; image: Ortho; exportFile:File; target?:string};
 export type PhotoDisplay = Record<string, Display>;
 const defaults: Display = {visible:true,opacity:1};
 
@@ -57,19 +58,19 @@ export default function ImageLayers({download,rasters,update,photos,showPhotos,t
         })}
       </div>}
     </>}
-    {rasters.map(({id,image,visible,opacity,exportFile})=>{
-      const change=(patch:Partial<Display>)=>update(old=>old.map(r=>r.id===id?{...r,...patch}:r));
+    {rasters.map(({id,image,visible,opacity,exportFile,target})=>{
+      const change=(patch:Partial<Display & {target:string}>)=>update(old=>old.map(r=>r.id===id?{...r,...patch}:r));
       const remove=(de?'GeoTIFF entfernen':'Remove GeoTIFF')+' · '+image.name;
       return <div className="image-row" key={id}>
         <DrawingEye visible={visible} name={image.name} de={de} toggle={()=>change({visible:!visible})}/>
         <div className="image-name" title={image.name}>
           <strong>{image.name}</strong>
           <small>{image.crs} · {image.width} × {image.height}</small>
-          {exportFile&&<button type="button" className="image-download" onClick={()=>download(exportFile,exportFile.name)}>GeoTIFF ↓</button>}
         </div>
         {slider(image.name,opacity,opacity=>change({opacity}))}
         <button className="quiet-button image-remove" type="button" title={remove} aria-label={remove}
           onClick={()=>update(old=>old.filter(r=>r.id!==id))}><X size={14}/></button>
+        <LayerExport selection={target} onSelect={target=>change({target})} image={image} file={exportFile} de={de} download={download}/>
       </div>;
     })}
   </div>;

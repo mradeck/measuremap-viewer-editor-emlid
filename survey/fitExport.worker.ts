@@ -1,10 +1,10 @@
-import {encodeFit,type Fit,type Size} from './rasterPlacement';
+import { encodeRaster, type RasterJob } from './rasterExport';
 
-self.onmessage=async({data}:{data:{fit:Fit;size:Size;pixels:Uint8Array}})=>{
-  try{
-    const bytes=await encodeFit(data.fit,data.size,data.pixels);
-    self.postMessage(bytes,{transfer:[bytes]});
-  }catch(e){
-    self.postMessage(e instanceof Error?e.message:String(e));
+self.onmessage = async ({ data }: { data: RasterJob }) => {
+  try {
+    const bytes = await encodeRaster(data);
+    self.postMessage(bytes, { transfer: [bytes] });
+  } catch (e) {
+    self.postMessage(e instanceof Error ? e.message : String(e));
   }
 };
