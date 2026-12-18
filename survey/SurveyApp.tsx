@@ -1,3 +1,6 @@
+import ImageFit,{type Placement} from './ImageFit';
+import type L from 'leaflet';
+import exifr from 'exifr';
 import {CadPlan,CadLayers} from './CadPlan';
 import {DxfMerge,DrawingEye} from "./DxfMerge";
 import {systems,systemFor,prepareCrs,crsLabel,inferDrawingCrs} from './crs';
@@ -198,7 +201,34 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
       if(failed.length)setError(t('{count} Fotos konnten nicht exportiert werden:',{count:failed.length})+'\n'+failed.join('\n'));
     }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy('');}
   }
-  const imageLayers=<ImageLayers rasters={rasters} update={setRasters} photos={orderedPhotos}
+  const [map,setMap]=useState<L.Map|null>(null);
+  const [placement,setPlacement]=useState<Placement>();
+  const planView=useRef<(()=>L.LatLngBounds)|null>(null);
+  const placementBounds=useRef<L.LatLngBounds>();
+  const fitInput=useRef<HTMLInputElement>(null);
+  function startFit(file:File,drop?:[number,number]){
+    placementBounds.current=inPlan?planView.current?.():undefined;
+    setPlan(false);setImageView(false);setPlacing(false);setEditArea(false);setEditDji(false);
+    setPlacement({file,drop});
+  }
+  async function dropOnMap(e:React.DragEvent<HTMLDivElement>){
+    const files=e.dataTransfer.files,file=files[0];
+    if(files.length!==1||!file||!(/\.(jpe?g|png|webp)$/i.test(file.name))||busy||registering||imageView)return;
+    e.preventDefault();e.stopPropagation();
+    if(placement){setError(language==='de'?'Bitte zuerst die Bildeinpassung abschließen.':'Finish placing the current image first.');return;}
+    const r=e.currentTarget.getBoundingClientRect();
+    const drop:[number,number]=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];
+    const gps=await exifr.gps(file).catch(()=>undefined);
+    if(gps&&Number.isFinite(gps.latitude)&&Number.isFinite(gps.longitude))await importFiles([file]);
+    else startFit(file,drop);
+  }
+  async function applyImage(file:File,opacity:number){
+    const image=await readOrtho(file);
+    const raster={id:crypto.randomUUID(),image,visible:true,opacity,exportFile:file};
+    setRasters(old=>[raster,...old]);
+    setPlacement(undefined);
+  }
+  const imageLayers=<ImageLayers download={save} rasters={rasters} update={setRasters} photos={orderedPhotos}
     showPhotos={showPhotos} togglePhotos={()=>{setShowPhotos(v=>!v);setDockPreview(null);}}
     photoOpacity={photoOpacity} setPhotoOpacity={setPhotoOpacity} display={photoDisplay}
     setDisplay={setPhotoDisplay} de={language==='de'}/>;
@@ -245,21 +275,24 @@ export default function SurveyApp({openInspector}:{openInspector:()=>void}) {
       </aside>
       <section ref={viewerFullscreen.ref} className={`map-panel ${viewerFullscreen.expanded?'viewer-expanded':''}`}><div className="map-toolbar"><div><span className="status-dot"/> {t("Positionsübersicht ")}<small>{assigned} {t("mit Messpunkt · ")}{without} {t("ohne Position")}</small></div><div className="map-toolbar-actions"><button className="icon-button" aria-label={t(viewerFullscreen.active?'Vollbild verlassen':'Karte / Foto im Vollbild')} title={t(viewerFullscreen.active?'Vollbild verlassen':'Karte / Foto im Vollbild')} aria-pressed={viewerFullscreen.active} onClick={()=>void viewerFullscreen.toggle()}>{viewerFullscreen.active?<Minimize size={18}/>:<Maximize size={18}/>}</button>{!!mission?.rings.length&&<button className={`quiet-button ${editArea?'dji-edit-active':''}`} aria-pressed={editArea} onClick={()=>{setEditArea(v=>!v);setEditDji(false);}}>{language==='de'?(editArea?'Umriss fertig':'Umriss bearbeiten'):(editArea?'Finish boundary':'Edit boundary')}</button>}<button className="icon-button" aria-label={t(showPhotos?"Foto-Thumbnails ausblenden":"Foto-Thumbnails einblenden")} title={t(showPhotos?"Foto-Thumbnails ausblenden":"Foto-Thumbnails einblenden")} aria-pressed={!showPhotos} onClick={()=>{setShowPhotos(old=>!old);setDockPreview(null);}}>{showPhotos?<Eye size={18}/>:<EyeOff size={18}/>}</button><button className="quiet-button" onClick={()=>setFit(n=>n+1)}><LocateFixed size={15}/> {t("Alles zeigen")}</button></div></div>
         {!!mappedDocs.length&&<div className="cad-head">
-          <button aria-pressed={inPlan} disabled={placing||editArea||editDji||imageView} onClick={()=>setPlan(true)}><Layers size={15}/>{language==='de'?'Plan':'Drawing'}</button>
+          <button aria-pressed={inPlan} disabled={!!placement||placing||editArea||editDji||imageView} onClick={()=>setPlan(true)}><Layers size={15}/>{language==='de'?'Plan':'Drawing'}</button>
           <button aria-pressed={!inPlan} onClick={()=>setPlan(false)}><MapPin size={15}/>{language==='de'?'Karte':'Map'}</button>
           <strong title={mappedDocs.map(d=>d.name).join(', ')}>{mappedDocs.map(d=>d.name).join(', ')}</strong>
           {gridOptions.length>1?<select aria-label="Raster-CRS" value={gridCrs} onChange={e=>setPreferredCrs(e.target.value)}>{gridOptions.map(c=><option key={c}>{c}</option>)}</select>:<code>{gridCrs}</code>}
           <span>{t('{count} Elemente',{count:showDxf?drawing?.features.filter(f=>labels||f.kind!=='text').length||0:0})}</span>
         </div>}
-        <div className="map-stage">
-        {inPlan&&drawing?<CadPlan features={drawing.features} crs={gridCrs} labels={labels} show={showDxf} fit={fit} grid={grid}/>:<>
-        <SurveyMap gridCrs={grid?gridCrs:''} osm={osm} baseOpacity={baseOpacity} editArea={editArea} onEditArea={editMissionArea} mission={mission} selectedWaypoint={selectedWaypoint} editDji={editDji} onSelectWaypoint={setSelectedWaypoint} onMoveWaypoint={(i,p)=>{if(mission){try{changeMission(editWaypoint(mission,i,{...mission.points[i],...p}));setError('');}catch(e){setError(String(e));}}}} rasters={rasters} photoOpacity={photoOpacity} photoDisplay={photoDisplay} photos={photos} points={points} selected={selected} previousPoint={previousPoint} onSelect={selectPhoto} onPreview={setDockPreview} onOpen={openPhoto} drawing={drawing} showDxf={showDxf} labels={labels} showPoints={showPoints} showPhotos={showPhotos} alkis={alkis} style={style} opacity={opacity} fit={fit} placing={placing} onPlace={onPlace} onError={setError}/>
+        <div className="map-stage" onDrop={dropOnMap}>
+        {inPlan&&drawing?<CadPlan view={planView} features={drawing.features} crs={gridCrs} labels={labels} show={showDxf} fit={fit} grid={grid}/>:<>
+        <SurveyMap onMap={setMap} initialBounds={placement?placementBounds.current:undefined} gridCrs={grid?gridCrs:''} osm={osm} baseOpacity={baseOpacity} editArea={editArea} onEditArea={editMissionArea} mission={mission} selectedWaypoint={selectedWaypoint} editDji={editDji} onSelectWaypoint={setSelectedWaypoint} onMoveWaypoint={(i,p)=>{if(mission){try{changeMission(editWaypoint(mission,i,{...mission.points[i],...p}));setError('');}catch(e){setError(String(e));}}}} rasters={rasters} photoOpacity={photoOpacity} photoDisplay={photoDisplay} photos={photos} points={points} selected={selected} previousPoint={previousPoint} onSelect={selectPhoto} onPreview={setDockPreview} onOpen={openPhoto} drawing={drawing} showDxf={showDxf} labels={labels} showPoints={showPoints} showPhotos={showPhotos} alkis={alkis} style={style} opacity={opacity} fit={fit} placing={placing} onPlace={onPlace} onError={setError}/>
         <PhotoExperience photos={orderedPhotos} selected={selected} previewId={dockPreview} onSelect={selectPhoto} opened={imageView} onOpen={openPhoto} onClose={()=>setImageView(false)}/>
         {placing&&<div className="map-message">{t("Auf die gewünschte Position klicken.")}<button onClick={()=>setPlacing(false)}>{t("Abbrechen")}</button></div>}
-        {!photos.length&&!points.length&&!drawing&&!rasters.length&&!mission&&<div className="map-empty"><MapPin size={25}/><strong>{t("Dein Projekt auf der Karte")}</strong><span>{t("Fotos und die zugehörige CSV hinzufügen.")}</span></div>}
+        {!photos.length&&!points.length&&!drawing&&!rasters.length&&!mission&&!placement&&<div className="map-empty"><MapPin size={25}/><strong>{t("Dein Projekt auf der Karte")}</strong><span>{t("Fotos und die zugehörige CSV hinzufügen.")}</span></div>}
         </>}
         </div>
+        {placement&&map&&<ImageFit map={map} request={placement} de={language==='de'} close={()=>setPlacement(undefined)} apply={applyImage} download={save}/>}
         <div className="viewer-controls">
+        <input ref={fitInput} type="file" hidden accept=".jpg,.jpeg,.png,.webp" onChange={e=>{const file=e.target.files?.[0];if(file)startFit(file);e.target.value='';}}/>
+        {!placement&&<button type="button" className="fit-start" disabled={!!busy} onClick={()=>fitInput.current?.click()} title={language==='de'?'JPG, PNG oder WebP wählen oder direkt auf die Karte ziehen':'Choose JPG, PNG or WebP or drop it on the map'}><ImageIcon size={15}/>{language==='de'?'Bild einpassen':'Fit image'}</button>}
         {!inPlan&&<>
           <label><input type="checkbox" checked={osm} onChange={e=>setOsm(e.target.checked)}/>OpenStreetMap</label>
           {osm&&<label>OSM<input type="range" aria-label="OSM" min="0" max="1" step=".05" value={baseOpacity} onChange={e=>setBaseOpacity(Number(e.target.value))}/>{Math.round(baseOpacity*100)}%</label>}

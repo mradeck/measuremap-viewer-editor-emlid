@@ -6,11 +6,12 @@ import type {Photo} from './model';
 import './imageLayers.css';
 
 type Display = {visible: boolean; opacity: number};
-export type Raster = Display & {id: string; image: Ortho};
+export type Raster = Display & {id: string; image: Ortho; exportFile?:File};
 export type PhotoDisplay = Record<string, Display>;
 const defaults: Display = {visible:true,opacity:1};
 
-export default function ImageLayers({rasters,update,photos,showPhotos,togglePhotos,photoOpacity,setPhotoOpacity,display,setDisplay,de}:{
+export default function ImageLayers({download,rasters,update,photos,showPhotos,togglePhotos,photoOpacity,setPhotoOpacity,display,setDisplay,de}:{
+  download:(file:File,name:string)=>void;
   rasters: Raster[];
   update: Dispatch<SetStateAction<Raster[]>>;
   photos: Photo[];
@@ -56,7 +57,7 @@ export default function ImageLayers({rasters,update,photos,showPhotos,togglePhot
         })}
       </div>}
     </>}
-    {rasters.map(({id,image,visible,opacity})=>{
+    {rasters.map(({id,image,visible,opacity,exportFile})=>{
       const change=(patch:Partial<Display>)=>update(old=>old.map(r=>r.id===id?{...r,...patch}:r));
       const remove=(de?'GeoTIFF entfernen':'Remove GeoTIFF')+' · '+image.name;
       return <div className="image-row" key={id}>
@@ -64,6 +65,7 @@ export default function ImageLayers({rasters,update,photos,showPhotos,togglePhot
         <div className="image-name" title={image.name}>
           <strong>{image.name}</strong>
           <small>{image.crs} · {image.width} × {image.height}</small>
+          {exportFile&&<button type="button" className="image-download" onClick={()=>download(exportFile,exportFile.name)}>GeoTIFF ↓</button>}
         </div>
         {slider(image.name,opacity,opacity=>change({opacity}))}
         <button className="quiet-button image-remove" type="button" title={remove} aria-label={remove}

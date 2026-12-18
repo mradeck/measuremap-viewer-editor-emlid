@@ -47,6 +47,7 @@ export function renderCad(
 }
 
 export function CadPlan({
+  view,
   features,
   crs,
   grid,
@@ -54,6 +55,7 @@ export function CadPlan({
   labels,
   show,
 }: {
+  view: React.MutableRefObject<(() => L.LatLngBounds) | null>;
   features: DrawingFeature[];
   crs: string;
   grid: boolean;
@@ -123,6 +125,17 @@ export function CadPlan({
       },
     );
   }, [crs, fit]);
+  useEffect(() => {
+    view.current = () => {
+      const bounds = map.current!.getBounds();
+      const [x,y] = origin.current;
+      return L.latLngBounds([bounds.getNorthWest(), bounds.getNorthEast(), bounds.getSouthEast(), bounds.getSouthWest()].map(p => {
+        const [lng,lat] = project.inverse([x+p.lng,y+p.lat]);
+        return L.latLng(lat,lng);
+      }));
+    };
+    return () => { view.current = null; };
+  },[project,view]);
   useEffect(() => {
     if (grid) return coordinateGrid(map.current!, crs, origin.current);
   }, [grid, crs, fit]);

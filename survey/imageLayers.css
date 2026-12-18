@@ -15,3 +15,4 @@ button.image-name{display:flex;align-items:center;gap:4px;color:var(--s-mint);fo
   .image-row .image-remove{grid-column:3}
   .image-opacity{grid-column:2/-1}
 }
+.image-download{border:0;background:none;color:var(--s-mint);cursor:pointer;padding:3px 0;font-size:11px}

@@ -16,10 +16,11 @@ import {areaVertices,type Mission} from '../dji/mission';
 export const MAX_MAP_ZOOM=26;
 export const ALKIS_URL='https://geoservices.bayern.de/od/wms/alkis/v1/parzellarkarte';
 export const ALKIS_STYLES={farbe:'by_alkis_parzellarkarte_farbe',grau:'by_alkis_parzellarkarte_grau',gelb:'by_alkis_parzellarkarte_umr_gelb',schwarz:'by_alkis_parzellarkarte_umr_schwarz'};
-interface Props {osm:boolean;baseOpacity:number;gridCrs:string;editArea:boolean;onEditArea:(ring:number,index:number,op:'move'|'insert'|'delete',p?:{lat:number;lon:number})=>boolean;mission:Mission|null;selectedWaypoint:number;editDji:boolean;onSelectWaypoint:(i:number)=>void;onMoveWaypoint:(i:number,p:{lat:number;lon:number})=>void;rasters:Raster[];photoOpacity:number;photoDisplay:PhotoDisplay;previousPoint:boolean;photos:Photo[];points:SurveyPoint[];selected:string|null;onSelect:(id:string)=>void;onPreview:(id:string|null)=>void;onOpen:(id:string)=>void;drawing:Drawing|null;showDxf:boolean;labels:boolean;showPoints:boolean;showPhotos:boolean;alkis:boolean;style:keyof typeof ALKIS_STYLES;opacity:number;fit:number;placing:boolean;onPlace:(p:Position)=>void;onError:(s:string)=>void}
+interface Props {onMap:(map:L.Map|null)=>void;initialBounds?:L.LatLngBounds;osm:boolean;baseOpacity:number;gridCrs:string;editArea:boolean;onEditArea:(ring:number,index:number,op:'move'|'insert'|'delete',p?:{lat:number;lon:number})=>boolean;mission:Mission|null;selectedWaypoint:number;editDji:boolean;onSelectWaypoint:(i:number)=>void;onMoveWaypoint:(i:number,p:{lat:number;lon:number})=>void;rasters:Raster[];photoOpacity:number;photoDisplay:PhotoDisplay;previousPoint:boolean;photos:Photo[];points:SurveyPoint[];selected:string|null;onSelect:(id:string)=>void;onPreview:(id:string|null)=>void;onOpen:(id:string)=>void;drawing:Drawing|null;showDxf:boolean;labels:boolean;showPoints:boolean;showPhotos:boolean;alkis:boolean;style:keyof typeof ALKIS_STYLES;opacity:number;fit:number;placing:boolean;onPlace:(p:Position)=>void;onError:(s:string)=>void}
 export default function SurveyMap(props:Props) {
   const {language,theme}=usePreferences();
   const [zoomLevel,setZoomLevel]=useState(18);
+  const initialFit=useRef(props.fit);
   const zoom=useRef<L.Control.Zoom>(),skipPan=useRef(false);
   const orthoLayers=useRef(new Map<string,OrthoLayer>());
   const photoMarkers=useRef(new Map<string,L.Marker>()),hoveredPhoto=useRef<string|null>(null);
@@ -32,8 +33,30 @@ export default function SurveyMap(props:Props) {
     m.on('zoomend',()=>setZoomLevel(m.getZoom()));
     m.on('click',e=>{if(latest.current.placing)latest.current.onPlace({lat:e.latlng.lat,lon:e.latlng.lng,altitude:null});});
     const observer=new ResizeObserver(()=>m.invalidateSize());observer.observe(node.current!);
-    return()=>{observer.disconnect();m.remove();orthoLayers.current.clear();map.current=undefined;};
+    props.onMap(m);
+    return()=>{observer.disconnect();props.onMap(null);m.remove();orthoLayers.current.clear();map.current=undefined;};
   },[]);
+  useEffect(()=>{
+    // Set the viewport before creating canvas paths. A drop in plan mode
+    // should open the same local area, not the whole project.
+    if(props.initialBounds?.isValid()&&props.fit===initialFit.current){
+      map.current!.fitBounds(props.initialBounds,{animate:false});
+      return;
+    }
+    const coords:[number,number][]=[];
+    for(const p of props.showPhotos?props.photos:[]){
+      if(props.photoDisplay[p.id]?.visible===false)continue;
+      const pos=effectivePosition(p,props.points,props.previousPoint);if(pos)coords.push([pos.lat,pos.lon]);}
+    if(!coords.length)for(const p of props.points)coords.push([p.lat,p.lon]);
+    if(props.showDxf&&props.drawing){
+      const features=props.drawing.features;
+      const includeText=props.labels||!features.some(f=>f.kind!=='text');
+      for(const f of features)if(includeText||f.kind!=='text')for(const p of f.coords)coords.push(p);
+    }
+    for(const r of props.rasters)if(r.visible)coords.push(...r.image.bounds);
+    if(props.mission){coords.push(...props.mission.rings.flat().map(p=>[p.lat,p.lon] as [number,number]),...props.mission.points.map(p=>[p.lat,p.lon] as [number,number]));}
+    if(coords.length)map.current!.fitBounds(L.latLngBounds(coords).pad(.2),{maxZoom:20,animate:false});
+  },[props.fit]);
   const baseLayer=useRef<L.TileLayer>();
   useEffect(()=>{
     if(!props.osm)return;
@@ -159,21 +182,7 @@ export default function SurveyMap(props:Props) {
     }
   },[props.photoDisplay,props.photoOpacity,props.photos,props.points,props.showPhotos,props.previousPoint,zoomLevel]);
   useEffect(()=>{
-    const coords:[number,number][]=[];
-    for(const p of props.showPhotos?props.photos:[]){
-      if(props.photoDisplay[p.id]?.visible===false)continue;
-      const pos=effectivePosition(p,props.points,props.previousPoint);if(pos)coords.push([pos.lat,pos.lon]);}
-    if(!coords.length)for(const p of props.points)coords.push([p.lat,p.lon]);
-    if(props.showDxf&&props.drawing){
-      const features=props.drawing.features;
-      const includeText=props.labels||!features.some(f=>f.kind!=='text');
-      for(const f of features)if(includeText||f.kind!=='text')for(const p of f.coords)coords.push(p);
-    }
-    for(const r of props.rasters)if(r.visible)coords.push(...r.image.bounds);
-    if(props.mission){coords.push(...props.mission.rings.flat().map(p=>[p.lat,p.lon] as [number,number]),...props.mission.points.map(p=>[p.lat,p.lon] as [number,number]));}
-    if(coords.length)map.current!.fitBounds(L.latLngBounds(coords).pad(.2),{maxZoom:20});
-  },[props.fit]);
-  useEffect(()=>{
+    if(props.initialBounds&&props.fit===initialFit.current)return;
     if(skipPan.current){skipPan.current=false;return;}
     const p=props.photos.find(p=>p.id===props.selected),pos=p&&effectivePosition(p,props.points,props.previousPoint);
     if(pos){

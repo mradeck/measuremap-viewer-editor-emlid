@@ -1,4 +1,4 @@
-# MeasureMap · v26.12.1.4
+# MeasureMap · v26.12.2.0
 
 [English](README.md) | **Deutsch**
 
@@ -84,7 +84,7 @@ npm run build
 
 Den gesamten Inhalt von `dist/` auf einen statischen Webserver kopieren. Unterverzeichnisse sind unterstützt (`base: './'`). Kein Backend und keine Foto-Uploads nötig. Nicht direkt über `file://` öffnen; zum lokalen Prüfen `npm run preview` verwenden.
 
-Die Version folgt dem Schema `JJ.MM.Hauptversion.Subversion` (aktuell `26.12.1.4`). Kleine Funktionen und Fehlerkorrekturen erhöhen die Subversion. Große Funktionen oder eine ausdrückliche Anweisung erhöhen die Hauptversion und setzen die Subversion auf 0. Ein Push allein ändert die Version nicht.
+Die Version folgt dem Schema `JJ.MM.Hauptversion.Subversion` (aktuell `26.12.2.0`). Kleine Funktionen und Fehlerkorrekturen erhöhen die Subversion. Große Funktionen oder eine ausdrückliche Anweisung erhöhen die Hauptversion und setzen die Subversion auf 0. Ein Push allein ändert die Version nicht.
 
 ## Arbeitsablauf
 
@@ -207,6 +207,8 @@ Der Punktfang liest vorhandene DXF-Höhen. Zielhöhen in Metern mit einheitliche
 ## Mehrere DXFs und Sammelexport
 
 Dateien gleichzeitig oder nacheinander hinzufügen. Das Auge neben jedem Dateinamen steuert die Sichtbarkeit in Plan und Karte. Der Sammelexport verarbeitet alle Layer der gewählten Originale. Die Filter aus dem separaten Clean-Export gelten hier nicht.
+
+**Bild einpassen** — Ein JPG, PNG oder WebP ohne GPS direkt auf die Karte ziehen oder „Bild einpassen“ wählen. Der normale Dateiimport bleibt für Fotos erhalten. In der Planansicht wechselt das Einpassen zur Karte. ALKIS bei Bedarf einschalten. Das Bild innen verschieben, an einer Kante drehen und an einer Ecke proportional skalieren. Die gegenüberliegende Ecke bleibt fest. „Karte bewegen“ schaltet die Griffe vorübergehend aus. „GeoTIFF“ speichert das Originalraster mit einer affinen Transformation in EPSG:3857. „Als Layer übernehmen“ fügt es der Sitzung hinzu. Deckkraft, Karte und Griffe werden nicht ins Bild gerendert. Die visuelle Einpassung ist eine Näherung ohne Entzerrung oder Genauigkeitsnachweis.
 
 Mehrere GeoTIFFs lassen sich gemeinsam oder nacheinander laden. Unter den DXFs folgen die aufklappbare Fotogruppe und dann die GeoTIFFs, das zuletzt geladene oben. Auge und Deckkraft ändern nur die Kartenansicht.
 
