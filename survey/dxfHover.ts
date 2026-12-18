@@ -10,6 +10,7 @@ export type DxfInfo = {
   length?: number;
   length3d?: number;
   heights?: number[];
+  grades?: (number | null)[];
   area?: number;
   approximate?: boolean;
   height?: number;
@@ -62,9 +63,9 @@ function describe(box: HTMLElement, f: Item, de: boolean) {
   if (f.area != null)
     row((de ? "Fläche" : "Area") + " · " + approx + fmt.format(f.area) + " m²");
   if (f.height != null) row("Z · " + fmt.format(f.height) + " m");
-  const zRow = f.length3d != null ? row("") : null;
+  const profile = f.length3d != null ? { z: row(""), grade: row("") } : null;
   if (f.file) row(f.file, "small");
-  return zRow;
+  return profile;
 }
 
 // Index only on-screen segments, in CSS pixels. Leave all map clicks and drags untouched.
@@ -79,7 +80,12 @@ export function dxfHover(map: L.Map, items: Item[], de: boolean) {
     index: Map<number, Segment[]> | undefined,
     columns = 0;
   const long: Segment[] = [];
-  let zRow: HTMLElement | null = null;
+  let profile: ReturnType<typeof describe> = null;
+  const gradeFmt = new Intl.NumberFormat(de ? "de-DE" : "en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    signDisplay: "exceptZero",
+  });
   const zFmt = new Intl.NumberFormat(de ? "de-DE" : "en-US", {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
@@ -165,11 +171,11 @@ export function dxfHover(map: L.Map, items: Item[], de: boolean) {
     if (!hit) return hide();
     const { item: nearest, a, b, end } = hit;
     if (nearest !== active) {
-      zRow = describe(box, nearest, de);
+      profile = describe(box, nearest, de);
       box.hidden = false;
       active = nearest;
     }
-    if (zRow && nearest.heights && end > 0) {
+    if (profile && nearest.heights && end > 0) {
       const startZ = nearest.heights[end - 1],
         endZ = nearest.heights[end];
       const z = segmentHeight(a, b, p, startZ, endZ);
@@ -179,7 +185,13 @@ export function dxfHover(map: L.Map, items: Item[], de: boolean) {
             " – " +
             zFmt.format(Math.max(startZ, endZ))
           : zFmt.format(z);
-      zRow.textContent =
+      const grade = nearest.grades?.[end - 1];
+      const label = de
+        ? grade != null && grade < 0 ? "Gefälle" : "Steigung"
+        : "Grade";
+      profile.grade.textContent = label + " · " +
+        (grade == null ? "—" : gradeFmt.format(grade) + " %");
+      profile.z.textContent =
         (de ? "Höhe (Z)" : "Elevation (Z)") + " · " + value + " m";
     }
     const pos = (n: number, extent: number, total: number) =>

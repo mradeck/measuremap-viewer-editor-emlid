@@ -1,4 +1,4 @@
-# MeasureMap · v26.38.1
+# MeasureMap · v26.12.1.2
 
 **English** | [Deutsch](README.de.md)
 
@@ -84,7 +84,7 @@ npm run build
 
 Copy the entire contents of `dist/` to a static web server. Subdirectory hosting is supported (`base: './'`). No backend or photo uploads are required. Do not open the app directly through `file://`; use `npm run preview` for local testing.
 
-The displayed version follows `Year.Push.Iteration`: two-digit year · running number of the GitHub push to `main` in that year · local iteration (shown as `v26.38.1`, npm `26.38.1`). Before each push the push counter is increased and the iteration reset to 1. Versions up to v2026.10.1.31 used the former scheme `vYear.Month.Version.Subversion`.
+Versions follow `YY.MM.major.subversion` (currently `26.12.1.2`). Small features and fixes increment the subversion. Major features or an explicit request increment the major version and reset the subversion to 0. Pushing alone does not change the version.
 
 ## Workflow
 
@@ -285,4 +285,4 @@ The result is an R2018 model-space DXF in metres. Prefixes such as `D01$0$` sepa
 
 Hover within seven pixels of visible DXF geometry in map or drawing view to see the file, layer, entity type and horizontal XY length. Closed boundaries display perimeter and area. Approximate measurements carry an ≈ sign.
 
-For 3D polylines the tooltip also shows the spatial length and interpolated Z at the nearest location on the segment. Vertical segments show their elevation range. Drawing units are assumed to be metres.
+For 3D polylines the tooltip also shows the spatial length and interpolated Z at the nearest location on the segment. Segment grade is 100 × ΔZ / horizontal distance in vertex order. Vertical segments show their elevation range and a dash for grade. Drawing units are assumed to be metres.

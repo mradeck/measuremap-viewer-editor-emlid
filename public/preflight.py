@@ -19,7 +19,7 @@ from ezdxf.math import Vec3
 
 def issue(entity, message, kind=None):
     return {"type": kind or entity.dxftype(), "handle": entity.dxf.get("handle", "—"),
-            "layer": entity.dxf.get("layer", "—"), "message": str(message)}
+            "layer": getattr(entity.dxf, "layer", "—"), "message": str(message)}
 
 
 def read_document(filename):
@@ -253,7 +253,7 @@ def inspect_document(source, audit=None, distance=1000, direction="auto"):
     for i, e in enumerate(source.modelspace()):
         if i >= 200000:
             raise ValueError("Preflight limit: 200,000 model-space objects. Split the drawing first.")
-        row = {"id": f"e{i}", "handle": e.dxf.get("handle", "—"), "type": e.dxftype(), "layer": e.dxf.get("layer", "0"),
+        row = {"id": f"e{i}", "handle": e.dxf.get("handle", "—"), "type": e.dxftype(), "layer": getattr(e.dxf, "layer", "—"),
                "bounds": None, "vertices": 0, "cluster": None, "plausible": False, "reason": "", "approximate": False,
                "zeroZ": False, "medianZ": None}
         try:

@@ -38,17 +38,18 @@ export function spatialMetrics(
     !heights.every(Number.isFinite)
   )
     return {};
+  // Signed grade in DXF vertex order, independent of screen projection.
+  const grades: (number | null)[] = [];
   let length3d = 0;
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1],
       b = points[i];
-    length3d += Math.hypot(
-      b[0] - a[0],
-      b[1] - a[1],
-      heights[i] - heights[i - 1],
-    );
+    const run = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const rise = heights[i] - heights[i - 1];
+    grades.push(run ? (100 * rise) / run : null);
+    length3d += Math.hypot(run, rise);
   }
-  return { length3d, heights };
+  return { length3d, heights, grades };
 }
 
 type Point = { x: number; y: number };

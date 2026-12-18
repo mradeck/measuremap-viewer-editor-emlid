@@ -22,7 +22,7 @@ from pyproj import Transformer, network
 from preflight import read_document, inspect_document, issue, QGIS_SYMBOL, SYSTEMS, plausible_bounds, LABELS
 
 network.set_network_enabled(False)
-VERSION = "26.21.1"
+VERSION = "26.12.1.2"
 LIMIT = 1_000_000
 SUPPORTED = {"POINT", "LINE", "LWPOLYLINE", "POLYLINE", "CIRCLE", "ARC", "ELLIPSE", "SPLINE", "3DFACE", "SOLID", "TRACE", "MESH", "TEXT", "MTEXT", "HATCH", "INSERT", "DIMENSION", "ARC_DIMENSION", "LARGE_RADIAL_DIMENSION", "MULTILEADER", "MLEADER"}
 
@@ -238,6 +238,12 @@ class Conversion:
         importer = Importer(source, self.output)
         importer.import_tables(["layers", "linetypes", "styles"])
         importer.finalize()
+        # Importer copies layers but not their material or plot-style tables.
+        # Source handles can identify unrelated geometry in the new drawing.
+        for layer in self.output.layers:
+            layer.dxf.discard("material_handle")
+            layer.dxf.discard("plotstyle_handle")
+            layer.set_required_attributes()
         self.msp = self.output.modelspace()
         self.warnings = Counter()
         self.blockers = []
@@ -532,7 +538,7 @@ class Conversion:
             # Per-source staging prevents half-converted blocks, hatches or polylines.
             stage = VirtualLayout()
             self.msp = stage
-            self.current_meta = {"id": ident, "handle": e.dxf.get("handle", "—"), "layer": e.dxf.layer, "type": e.dxftype()}
+            self.current_meta = {"id": ident, "handle": e.dxf.get("handle", "—"), "layer": getattr(e.dxf, "layer", "—"), "type": e.dxftype()}
             preview_len, sample_len = len(self.preview), len(self.samples)
             saved_bounds = (self.input_bounds[:], self.output_bounds[:])
             saved_warnings, saved_counts = self.warnings.copy(), self.converted.copy()

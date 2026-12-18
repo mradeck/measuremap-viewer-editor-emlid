@@ -73,3 +73,11 @@ test('3D length includes every rise and fall, cursor Z clamps to the segment', (
   assert.equal(segmentHeight(a, b, { x: 18, y: 0 }, 104, 100), 100);
   assert.equal(segmentHeight(a, a, a, 100, 104), null);
 });
+
+test("grade uses each horizontal run in vertex order, including vertical segments", () => {
+  const profile = spatialMetrics(
+    [[0, 0], [3, 4], [3, 14], [6, 14], [6, 14]],
+    [100, 101, 100, 100, 105],
+  );
+  assert.deepEqual(profile.grades, [20, -10, 0, null]);
+});
